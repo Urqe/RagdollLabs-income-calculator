@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const {project}=require('./model');
+const s={start:2027,years:2,profit:100000,salary:0,salaryTax:30,employer:0,yel:0,opening:0,retained:0,reserve:0,payout:100,taxNow:20,taxLater:18,otherCapital:0};
+const r=project(s);
+assert.equal(r[0].dividend,0);assert.equal(r[0].equity,82000);
+assert.equal(r[1].dividend,6560);assert.equal(r[1].dividendTax,492);assert.equal(r[1].equity,157440);
+assert.equal(project(s,{2027:{profit:-10000}})[1].corporateTax,16200);
+assert.equal(project({...s,opening:100000,retained:0})[0].dividend,0);
+assert.equal(project({...s,opening:100000,retained:100000,otherCapital:30000})[0].dividendTax,680);
+assert.equal(project({...s,opening:3000000,retained:3000000})[0].dividend,150000);
+assert.equal(project({...s,opening:100000,retained:100000,reserve:99000})[0].dividend,1000);
+console.log('All model checks passed');
