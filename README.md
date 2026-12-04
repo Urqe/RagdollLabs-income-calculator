@@ -1,2 +1,18 @@
-# RagdollLabs-income-calculator
-Tool to understand Finnish osakeyhtiö net profit in one man company based on corporate profit, salary and dividends
+# One Man Oy — Finnish entrepreneur income simulator
+
+A static, client-side scenario planner for a sole shareholder of a Finnish unlisted limited company. Open index.html locally or serve the repository with GitHub Pages (Settings → Pages → Deploy from a branch → main / root).
+
+## Features
+- Live salary, dividend and company equity charts; 1–25 year timeline.
+- Master operating surplus and salary assumptions, with independent annual overrides.
+- Adjustable effective salary deductions, employer costs, company-paid YEL, corporate tax, opening net assets, distributable earnings, reserve and dividend payout.
+- Annual breakdown and CSV export. No dependencies or network requests.
+
+## Method
+Operating surplus is before owner compensation and corporate tax. Subtract annual salary, employer costs and company-paid YEL; offset eligible carried losses before corporate tax. Closing net assets = opening net assets + after-tax profit − gross dividends. Opening net assets proxy mathematical share value. Dividends are limited to 8% of opening net assets, €150,000, opening retained earnings and the reserve, with conservative projected-loss adjustment. Only preferential dividends are modeled; 25% taxable as capital income at marginal 30/34% rates. No assumption of monthly dividend payments.
+
+Salary tax is an editable effective rate, not an official tax calculation. Recalibrate when salary changes. Tax losses are assumed eligible throughout the timeline, without expiration or ownership changes. Net assets are not cash; statutory solvency, tax valuations, other dividends and distributable funds require independent verification. Generic illustrative defaults, not financial advice.
+
+Sources: [Vero dividend rules](https://www.vero.fi/en/individuals/property/investments/dividends/dividend-from-an-unlisted-company/), [corporate tax changes](https://www.vero.fi/en/About-us/newsroom/changes-in-taxation/corporate-income-tax-rate-to-be-lowered-and-deduction-period-for-business-losses-extended/), [mathematical share value](https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/limited-companies-and-cooperatives/tax-return/mathematical-and-comparison-values-of-your-companys-share/).
+
+Run model regression checks with `node test.js`.
