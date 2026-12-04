@@ -16,3 +16,7 @@ Salary tax is an editable effective rate, not an official tax calculation. Recal
 Sources: [Vero dividend rules](https://www.vero.fi/en/individuals/property/investments/dividends/dividend-from-an-unlisted-company/), [corporate tax changes](https://www.vero.fi/en/About-us/newsroom/changes-in-taxation/corporate-income-tax-rate-to-be-lowered-and-deduction-period-for-business-losses-extended/), [mathematical share value](https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/limited-companies-and-cooperatives/tax-return/mathematical-and-comparison-values-of-your-companys-share/).
 
 Run model regression checks with `node test.js`.
+
+## Optional employee expansion
+
+The owner’s operating surplus excludes all employee activity. Employee revenue = full-year headcount × hourly rate × available working days × working hours per day × billable allocation. Employment costs = headcount × (12 months of gross salary × (1 + employer contribution rate) + annual overhead). The difference flows into company pre-tax profit and the existing corporate tax and dividend model. Zero employees preserves solo projections. Defaults are illustrative, not a payroll quote. Annual headcount, salary, rate and allocation overrides are independent of the owner overrides. Working days, hours, contributions and overhead are master assumptions. No automatic modeling of hiring dates, payroll cash timing or owner management time.
