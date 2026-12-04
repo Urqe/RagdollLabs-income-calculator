@@ -9,7 +9,7 @@ function project(s, overrides={}){
  losses=Math.max(0,losses-pre);
  const corporateTax=taxable*(year>=2027?s.taxLater:s.taxNow)/100, after=pre-corporateTax;
  const limit=Math.max(0,equity)*.08;
- const dividend=Math.max(0,Math.min(limit,150000,retained,equity-s.reserve,equity+Math.min(0,after)-s.reserve))*s.payout/100;
+ const dividend=Math.max(0,Math.min(limit,150000,retained,equity-s.reserve,equity+Math.min(0,after)-s.reserve))*(o.skipDividends?0:s.payout)/100;
  const dividendTax=capitalTax(s.otherCapital+dividend*.25)-capitalTax(s.otherCapital);
  const netSalary=salary*(1-s.salaryTax/100);
  equity+=after-dividend; retained+=after-dividend;
