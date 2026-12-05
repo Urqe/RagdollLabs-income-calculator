@@ -48,9 +48,34 @@ function targetCompensation(s,year,o,state){
  if(zero.equity>=floor-1e-7&&zero.net<target){
    let lo=0,hi=2000000;
    while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(evaluate(mid/100).equity>=floor-1e-7)lo=mid;else hi=mid-1;}
-   const max=lo,highest=evaluate(max/100);
-   if(highest.net<target)result=highest;
-   else{lo=0;hi=max;while(lo<hi){const mid=Math.floor((lo+hi)/2);if(evaluate(mid/100).net>=target)hi=mid;else lo=mid+1;}result=evaluate(lo/100);}
+   const max=lo;
+   // Net income need not increase monotonically: a larger salary can crowd
+   // out dividends when the reserve binds. Include the dividend-cap kink and
+   // sample the feasible range, then refine the first crossing / best region.
+   const points=new Set([0,max]);
+   for(let j=1;j<128;j++)points.add(Math.floor(max*j/128));
+   if(zero.dividend>0){
+     lo=0;hi=max;
+     while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(evaluate(mid/100).dividend>=zero.dividend-1e-7)lo=mid;else hi=mid-1;}
+     points.add(lo);points.add(Math.min(max,lo+1));
+   }
+   const ordered=[...points].sort((a,b)=>a-b);
+   let best=zero,bestIndex=0,hit=false;
+   for(let j=1;j<ordered.length;j++){
+     const row=evaluate(ordered[j]/100);
+     if(row.net>best.net){best=row;bestIndex=j;}
+     if(row.net>=target){
+       lo=ordered[j-1];hi=ordered[j];
+       while(lo<hi){const mid=Math.floor((lo+hi)/2);if(evaluate(mid/100).net>=target)hi=mid;else lo=mid+1;}
+       result=evaluate(lo/100);hit=true;break;
+     }
+   }
+   if(!hit){
+     lo=ordered[Math.max(0,bestIndex-1)];hi=ordered[Math.min(ordered.length-1,bestIndex+1)];
+     while(hi-lo>6){const a=Math.floor((2*lo+hi)/3),b=Math.floor((lo+2*hi)/3);if(evaluate(a/100).net<evaluate(b/100).net)lo=a;else hi=b;}
+     for(let j=lo;j<=hi;j++){const row=evaluate(j/100);if(row.net>best.net)best=row;}
+     if(best.net>=target){lo=0;hi=Math.round(best.salary/12*100);while(lo<hi){const mid=Math.floor((lo+hi)/2);if(evaluate(mid/100).net>=target)hi=mid;else lo=mid+1;}result=evaluate(lo/100);}else result=best;
+   }
  }
  return {...result,targetNetMonthly:target/12,targetShortfallMonthly:Math.max(0,(target-result.net)/12)};
 }
