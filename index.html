@@ -42,6 +42,7 @@ body{font-size:14px}main{max-width:1600px;padding:32px 28px}header{margin-bottom
 .saved-scenarios p{margin:0;color:var(--muted);font-size:12px}
 .saved-scenarios .scenario-actions{margin-top:8px}
 @media(max-width:600px){.saved-scenarios{grid-template-columns:minmax(0,1fr)}.cash-table,.scenario-comparison{table-layout:fixed}.cash-table th,.cash-table td,.scenario-comparison th,.scenario-comparison td{padding:7px 4px;font-size:11px;overflow-wrap:anywhere}.scenario-comparison thead th{font-size:10px}}
+.yel-discount-note{display:block;color:var(--muted);font-size:11px;line-height:1.35;margin-top:3px;white-space:normal}
 </style></head><body><main><header><div class="eyebrow">RagdollLabs / Financial tools / Finland</div><h1>One Man Oy</h1><p>Explore salary, preferential dividends and retained company wealth over time. All figures are illustrative, in euros.</p></header><div class="layout"><aside class="panel"><details class="assumptions" id="assumptions" open><summary>Scenario assumptions</summary><div id="controls"></div><div class="scenario-actions">
 <button id="reset" type="button">Reset scenario</button>
 </div><p class="section-note" id="reset-status" role="status"></p></details></aside><section>
@@ -285,11 +286,11 @@ function renderCompensation(){
  $('target-preview').innerHTML='<div class="staff-caption">Projected compensation · '+first.year+'</div>'+metric('Required gross salary / mo',first.salary/12)+metric('Net salary / mo',first.netSalary/12)+metric('Net dividend equivalent / mo',first.netDividend/12)+metric('Combined net income / mo',first.net/12)+'<div class="staff-caption" style="margin-top:10px">Final year · '+last.year+'</div>'+metric('Required gross salary / mo',last.salary/12)+metric('Net dividend equivalent / mo',last.netDividend/12)+metric('Combined net income / mo',last.net/12)+(short.length?'<p class="warning">'+short.length+' year(s) below target. See annual breakdown.</p>':'')+'<p class="section-note">Dividends are annual payments, not monthly cash flow. Annual overrides may change compensation mode.</p>';
  for(const row of rows){const el=$('actual-'+row.year);if(el){el.textContent=row.targetNetMonthly!==null?'Gross '+euro(row.salary/12)+(row.targetShortfallMonthly>.01?' · shortfall '+euro(row.targetShortfallMonthly):''):'Net '+euro(row.net/12);el.classList.toggle('target-short',row.targetShortfallMonthly>.01);}}
 }
-function renderYel(){
+function renderYel(standard){
  const auto=s.yelMode==='auto',discount=auto&&s.newEntrepreneur&&s.yelDiscountMonths>0;
  $('yel-auto-fields').hidden=!auto;$('yel-manual-fields').hidden=auto;$('discount-months-field').hidden=!s.newEntrepreneur;
  $('new-entrepreneur').disabled=!auto;
- const first=yelExpense(s,s.start),standard=yelExpense({...s,newEntrepreneur:false},s.start);
+ const first=yelExpense(s,s.start);
  const monthText=euro(first/12)+' / month';
  $('yel-quick').textContent=auto?(discount?'Discounted YEL: ':'Estimated YEL: ')+monthText:'Manual YEL: '+monthText+' (discount not applied)';
  const metric=(label,v)=>'<div class="staff-metric"><span>'+label+'</span><strong>'+euro(v)+'</strong></div>';
@@ -379,7 +380,8 @@ function render(){
  rows=project(s,o).map(r=>({...r,netMonthly:r.net/12,grossMonthly:r.salary/12}));
  cashProjection=projectCashFlow(s,rows);
  const last=rows.at(-1);
- renderStaff();renderCompensation();renderYel();
+ const standardYel=yelExpense({...s,newEntrepreneur:false},s.start);
+ renderStaff();renderCompensation();renderYel(standardYel);
  const yearOptions=rows.map(({year})=>'<option value="'+year+'">'+year+'</option>').join('');
  $('result-year').innerHTML=yearOptions;
  $('cash-year').innerHTML=yearOptions;
@@ -409,7 +411,13 @@ function render(){
  ].filter(Boolean).join(' ');
  chart('income',[{name:'Salary',color:'#82aaff',fn:r=>r.netSalary/12},{name:'Dividends',color:'#55d9bd',fn:r=>r.netDividend/12},{name:'Total',color:'#ffca76',fn:r=>r.net/12}]);chart('wealth',[{name:'Net assets',color:'#55d9bd',fn:r=>r.equity},{name:'Profit',color:'#82aaff',fn:r=>r.after}]);
 
- const hasStaff=rows.some(r=>r.employees>0);const staffCols=hasStaff?[['Employees','employees'],['Employee revenue','employeeRevenue'],['Employment costs','employeeCost'],['Employee profit','employeeProfit']]:[];const targetCols=rows.some(r=>r.targetNetMonthly!==null)?[['Target net / month','targetNetMonthly'],['Shortfall / month','targetShortfallMonthly']]:[];const cols=[['Year','year'],['Owner operating surplus','operating'],...staffCols,['Gross salary','salary'],['Gross salary / month','grossMonthly'],['YEL expense','yel'],['Owner cost incl. YEL','cost'],['Pre-tax profit','pre'],['Corporate tax','corporateTax'],['After-tax profit','after'],['8% threshold','limit'],['Gross dividend','dividend'],['Dividend tax','dividendTax'],['Net dividend','netDividend'],['Salary taxes & contributions','salaryTax'],['Effective salary tax (%)','salaryTaxRate'],['Net salary','netSalary'],['Total net / year','net'],['Average net / month','netMonthly'],...targetCols,['Closing net assets','equity'],['Retained earnings','retained'],['Tax losses','losses']];const cls=k=>k==='netMonthly'?'net-col':k==='net'?'annual-col':'';$('results').innerHTML='<thead><tr><th rowspan="2" scope="col">Year</th><th colspan="'+(8+staffCols.length)+'" class="group-head" scope="colgroup">Company performance</th><th colspan="4" class="group-head" scope="colgroup">Dividends</th><th colspan="'+(5+targetCols.length)+'" class="group-head" scope="colgroup">Personal income</th><th colspan="3" class="group-head" scope="colgroup">Closing company position</th></tr><tr>'+cols.slice(1).map(c=>'<th scope="col" class="'+cls(c[1])+'">'+c[0]+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr><th scope="row">'+r.year+'</th>'+cols.slice(1).map(c=>'<td class="'+cls(c[1])+'">'+(c[1]==='year'||c[1]==='employees'?r[c[1]]:r[c[1]]===null||(c[1]==='targetShortfallMonthly'&&r.targetNetMonthly===null)?'—':c[1]==='salaryTaxRate'?(r.salary>0?r[c[1]].toFixed(1)+'%':'—'):euro(r[c[1]]))+'</td>').join('')+'</tr>').join('')+'</tbody>';}
+ const yelDiscountNote=row=>{
+   const saving=standardYel-row.yel;
+   if(saving<.005)return '';
+   const formatted=saving<.5?cashEuro(saving):euro(saving);
+   return '<small class="yel-discount-note">'+formatted+' discount applied</small>';
+ };
+ const hasStaff=rows.some(r=>r.employees>0);const staffCols=hasStaff?[['Employees','employees'],['Employee revenue','employeeRevenue'],['Employment costs','employeeCost'],['Employee profit','employeeProfit']]:[];const targetCols=rows.some(r=>r.targetNetMonthly!==null)?[['Target net / month','targetNetMonthly'],['Shortfall / month','targetShortfallMonthly']]:[];const cols=[['Year','year'],['Owner operating surplus','operating'],...staffCols,['Gross salary','salary'],['Gross salary / month','grossMonthly'],['YEL expense','yel'],['Owner cost incl. YEL','cost'],['Pre-tax profit','pre'],['Corporate tax','corporateTax'],['After-tax profit','after'],['8% threshold','limit'],['Gross dividend','dividend'],['Dividend tax','dividendTax'],['Net dividend','netDividend'],['Salary taxes & contributions','salaryTax'],['Effective salary tax (%)','salaryTaxRate'],['Net salary','netSalary'],['Total net / year','net'],['Average net / month','netMonthly'],...targetCols,['Closing net assets','equity'],['Retained earnings','retained'],['Tax losses','losses']];const cls=k=>k==='netMonthly'?'net-col':k==='net'?'annual-col':'';$('results').innerHTML='<thead><tr><th rowspan="2" scope="col">Year</th><th colspan="'+(8+staffCols.length)+'" class="group-head" scope="colgroup">Company performance</th><th colspan="4" class="group-head" scope="colgroup">Dividends</th><th colspan="'+(5+targetCols.length)+'" class="group-head" scope="colgroup">Personal income</th><th colspan="3" class="group-head" scope="colgroup">Closing company position</th></tr><tr>'+cols.slice(1).map(c=>'<th scope="col" class="'+cls(c[1])+'">'+c[0]+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr><th scope="row">'+r.year+'</th>'+cols.slice(1).map(c=>'<td class="'+cls(c[1])+'">'+(c[1]==='year'||c[1]==='employees'?r[c[1]]:r[c[1]]===null||(c[1]==='targetShortfallMonthly'&&r.targetNetMonthly===null)?'—':c[1]==='salaryTaxRate'?(r.salary>0?r[c[1]].toFixed(1)+'%':'—'):euro(r[c[1]]))+(c[1]==='yel'?yelDiscountNote(r):'')+'</td>').join('')+'</tr>').join('')+'</tbody>';}
 let undoOptimization=null,proposal=null,scenarioRevision=0,previousInputs=null;
 function clearProposal(){
  scenarioRevision++;
