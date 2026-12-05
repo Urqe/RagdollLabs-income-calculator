@@ -11,11 +11,11 @@ A static, client-side scenario planner for a sole shareholder of a Finnish unlis
 ## Method
 Operating surplus is before owner compensation and corporate tax. Subtract annual salary, employer costs and company-paid YEL; offset eligible carried losses before corporate tax. Closing net assets = opening net assets + after-tax profit − gross dividends. Opening net assets proxy mathematical share value unless you enter a confirmed first-year value. Dividends are limited to 8% of mathematical share value, the remaining €150,000 preferential threshold across qualifying dividends, opening distributable earnings and the reserve, with a conservative projected-loss adjustment. The selected year shows which constraint binds. Enter other qualifying dividends as a gross annual amount to reduce the threshold. Include their taxable portion separately in other taxable capital income. Confirmed opening losses can be entered by tax year and are used oldest first. Losses through 2025 have a 10-year deduction period and qualifying losses from 2026 have a 25-year period, assuming continued eligibility. Only preferential dividends are modeled; 25% taxable as capital income at marginal 30/34% rates. No assumption of monthly dividend payments.
 
-Salary tax defaults to the Helsinki 2027 progressive estimate described below. Manual flat mode is still available. Actual tax must be verified separately.
+Salary tax defaults to the Helsinki progressive estimate for the projection year. Manual flat mode is still available. Actual tax must be verified separately.
 
 Sources: [Vero dividend rules](https://www.vero.fi/en/individuals/property/investments/dividends/dividend-from-an-unlisted-company/), [corporate tax changes](https://www.vero.fi/en/About-us/newsroom/changes-in-taxation/corporate-income-tax-rate-to-be-lowered-and-deduction-period-for-business-losses-extended/), [mathematical share value](https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/limited-companies-and-cooperatives/tax-return/mathematical-and-comparison-values-of-your-companys-share/).
 
-Run model regression checks with `node test.js`.
+Run model regression checks with `node test.js`. GitHub Actions also runs the suite on pull requests and pushes to main.
 
 ## Optional employee expansion
 
@@ -27,7 +27,13 @@ A deterministic bounded beam search explores annual gross monthly salaries (0–
 
 ## Helsinki progressive salary taxation
 
-The default UI uses 2027 Helsinki state brackets and 5.3% municipal tax, standard earned-income deduction, basic allowance, employment credit, estimated health contributions on confirmed YEL income and public broadcasting tax. Church tax defaults to zero. Company-paid YEL is separate from the confirmed work income (default €40,000); no employee TyEL/unemployment deductions. Health contribution bases and credit treatment are approximations; no other earned income, age/child credits or individualized deductions. 2027 parameters are held constant throughout all years, including 2026. The assumed personal tax profile is shown beside the results and included in CSV exports. The tax preview uses the same figures as the selected year. Flat-rate mode is retained. The same engine is used for projections and optimization. Sources: [state scale](https://vero.fi/henkiloasiakkaat/verokortti-ja-veroilmoitus/tulot/ansiotulot/), [automatic deductions](https://www.vero.fi/en/individuals/deductions/what-can-I-deduct/these-deductions-are-calculated-automatically-by-the-tax-administration/), [2027 tax bases](https://vero.fi/en/individuals/tax-cards-and-tax-returns/tax_card/tax-rate-and-income-ceiling/tax-bases/). Not a replacement for Vero's calculator.
+The projection selects the 2026 or 2027 state brackets, basic allowance, employment credit and health insurance rates by year. The Helsinki municipal rate is 5.3% in both years. Both profiles include the standard earned-income deduction, estimated health contributions on confirmed YEL income and public broadcasting tax. Church tax defaults to zero. Company-paid YEL is separate from the confirmed work income. The profile assumes an owner without employee TyEL or unemployment deductions, other earned income, age or child credits, or individualized deductions.
+
+Years after 2027 reuse the 2027 profile. The profile appears in the selected-year preview and each CSV row. Flat-rate mode is also available. The projections, optimizer and target solver use the same tax engine.
+
+Sources include the [2026 state scale](https://www.finlex.fi/fi/lainsaadanto/saadoskokoelma/2025/1140), the [2026 income tax amendments](https://www.finlex.fi/en/legislation/collection/2025/1141), the [2026 Vero calculation decision](https://vero.fi/syventavat-vero-ohjeet/paatokset/47363/verohallinnon-paatos-ennakonpidatysprosenttien-laskentaperusteista-palkkatuloa-varten-ja-ennakonkannossa-maarattavan-ennakkoveron-laskentaperusteista-vuodelle-2026/), the [2027 scale](https://www.vero.fi/henkiloasiakkaat/verokortti-ja-veroilmoitus/tulot/ansiotulot/) and [2027 Vero calculation decision](https://www.vero.fi/syventavat-vero-ohjeet/paatokset/47363/verohallinnon-paatos-ennakonpidatysprosenttien-laskentaperusteista-palkkatuloa-varten-ja-ennakonkannossa-maarattavan-ennakkoveron-laskentaperusteista-vuodelle-2027/), and the Helsinki municipal rate decisions for [2026](https://paatokset.hel.fi/fi/asia/hel-2025-016033) and [2027](https://paatokset.hel.fi/fi/asia/hel-2026-015952).
+
+The regression suite includes hand-calculated low-, middle- and high-income fixtures derived from these published rates. The low 2026 fixture uses the salary and YEL income from [Vero’s health-insurance example 11](https://www.vero.fi/syventavat-vero-ohjeet/ohje-hakusivu/338472/vakuutetun-sairausvakuutusmaksu2/). The estimates use the calculator’s stated scope. Use Vero for an individual tax card.
 
 ## Target monthly net income
 
@@ -37,6 +43,14 @@ Choose Fixed gross salary (default) or Target net income. Target includes annual
 
 Automatic YEL is the UI default: confirmed work income × standard contribution rate (24.4% planning assumption), reduced by 22% during remaining eligible discount months. Confirm eligibility using the new entrepreneur checkbox, then enter the remaining months. The standard contribution applies by default. Partial remaining years are prorated. Work income, rate and remaining months are editable; manual mode bypasses the discount. Company-paid YEL is independent of salary and flows into every projection and optimization. Assumes full-year coverage, no rate or income indexation, and actual eligibility; this is not an insurance quote.
 
-## Save and export a scenario
+## Monthly company cash flow
 
-Use **Save on this device** and **Restore saved scenario** in Scenario assumptions to keep one scenario in the current browser. CSV includes both the tax profile and assumed year, scenario assumptions as JSON on the first data row, and each projected year’s overrides as JSON on its row.
+Enter opening cash to estimate liquidity independently of net assets. The default dividend payment month is June and can be changed for the whole projection. The model splits annual owner operating surplus, employee revenue and costs, gross salary and employer costs, YEL and corporate tax equally across the months. It deducts the gross dividend in the chosen month and carries December's closing cash into January. The panel highlights the lowest projected month-end balance and months with a funding gap. The optimizer and target solver still use the annual net asset reserve. An optimizer preview includes the proposed minimum cash balance when opening cash is supplied.
+
+The model assumes income is received in the month it is earned and recurring costs are paid in the month they are incurred. Payment delays, intra-month timing, VAT, loan movements, and separately financed purchases or sales are outside the cash estimate.
+
+## Save, compare and export scenarios
+
+Save the active inputs in either the **Baseline** or **Alternative** slot. Both are stored in the current browser and can be restored independently. A scenario saved by the previous single-slot version is available as the baseline. The comparison shows cumulative personal net income, closing net assets and lowest month-end cash for both saved scenarios, with differences for matching projection periods. Cash comparison requires opening cash in each scenario.
+
+CSV includes the actual modeled personal tax year by row, scenario assumptions as JSON on the first data row, each year's overrides as JSON on its row, and annual cash statistics when opening cash is supplied.

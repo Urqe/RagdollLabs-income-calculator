@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {project,employeeEconomics,maximizePersonal,salaryTaxEstimate,yelExpense}=require('./model');
+const {project,employeeEconomics,maximizePersonal,salaryTaxEstimate,yelExpense,personalTaxYear,projectCashFlow}=require('./model');
 const s={start:2027,years:2,profit:100000,salary:0,salaryTax:30,employer:0,yel:0,opening:0,retained:0,reserve:0,payout:100,taxNow:20,taxLater:18,otherCapital:0};
 const r=project(s);
 assert.equal(r[0].dividend,0);assert.equal(r[0].equity,82000);
@@ -112,4 +112,52 @@ assert.equal(eligible[1].corporateTax,9000);
 assert.equal(project({...s,start:2051,years:2,profit:0,openingLosses:{2026:1000}})[0].losses,1000);
 const expiredNew=project({...s,start:2051,years:2,profit:0,openingLosses:{2026:1000}})[1];
 assert.equal(expiredNew.losses,0);
+// Annual totals calculated independently from the published state scales,
+// Vero's annual calculation decisions, and Helsinki's 5.30% municipal rate.
+// The 2026 low-income case uses Vero health-insurance example 11. The
+// employment credit covers state, municipal and health care tax in that case.
+const annualTaxFixtures=[
+ // Tax year, gross pay, YEL work income, estimated tax and contributions.
+ [2026,9000,11000,25.30],
+ [2026,48000,20000,9257.95],
+ [2026,120000,40000,40285.13],
+ [2027,9000,11000,20.90],
+ [2027,48000,20000,8759.97],
+ [2027,120000,40000,39862.38]
+];
+for(const [year,salary,yelIncome,expected] of annualTaxFixtures){
+ const profile={...progressive,start:year,yelIncome};
+ assert.equal(salaryTaxEstimate(profile,salary).toFixed(2),expected.toFixed(2),year+' tax for '+salary);
+}
+const spanningSettings={...progressive,start:2026,years:3,salary:4000,yelIncome:20000};
+const spanning=project(spanningSettings);
+assert.deepEqual(spanning.map(row=>personalTaxYear(spanningSettings,row.year)),[2026,2027,2027]);
+assert.deepEqual(spanning.map(row=>row.salaryTax.toFixed(2)),['9257.95','8759.97','8759.97']);
+assert.equal(personalTaxYear(s,2026),null);
+const target2026={...spanningSettings,years:1,compensationMode:'target',targetNet:3500};
+const targetRow=project(target2026)[0];
+assert.ok(targetRow.net/12>=3500);
+assert.ok(project({...target2026,compensationMode:'gross',salary:targetRow.salary/12-.01})[0].net/12<3500);
+
+const cashSettings={...s,years:2,profit:12000,taxLater:0,opening:500000,retained:500000,
+ openingCash:36000,dividendMonth:1};
+const cashAnnual=project(cashSettings,{2028:{skipDividends:true}});
+const cash=projectCashFlow(cashSettings,cashAnnual);
+assert.equal(cash.months.length,24);
+assert.equal(cash.months[0].dividend,40000);
+assert.equal(cash.lowest.closingCash,-3000);
+assert.equal(cash.shortfalls,3);
+assert.equal(cash.months[11].closingCash,8000);
+assert.equal(cash.months[12].closingCash,9000);
+assert.equal(cash.closingCash,20000);
+const december=projectCashFlow({...cashSettings,dividendMonth:12},cashAnnual);
+assert.equal(december.shortfalls,0);
+assert.equal(december.months[11].dividend,40000);
+assert.equal(december.closingCash,cash.closingCash);
+assert.equal(projectCashFlow({...cashSettings,openingCash:null},cashAnnual),null);
+const staffedCashSettings={...s,years:1,profit:120000,salary:5000,employer:2,yel:9500,
+ ...staff,openingCash:0};
+const staffedAnnual=project(staffedCashSettings);
+const staffedCash=projectCashFlow(staffedCashSettings,staffedAnnual);
+assert.ok(Math.abs(staffedCash.closingCash-staffedAnnual[0].after)<1e-8);
 console.log('All model checks passed');
