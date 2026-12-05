@@ -10,6 +10,22 @@ function employeeEconomics(s,o={}){
  const employeeRevenue=employees*unitRevenue, employeeCost=employees*unitCost;
  return {employees,employeeRevenue,employeeCost,employeeProfit:employeeRevenue-employeeCost,unitRevenue,unitCost,breakEven:capacity>0?unitCost/capacity*100:null};
 }
+// Helsinki 2027 planning estimate; company-paid YEL, no TyEL or employee unemployment deductions.
+const HELSINKI_2027={municipal:.053,brackets:[[0,.1264],[22700,.19],[33600,.3025],[41400,.3325],[53800,.375]]};
+function salaryTaxEstimate(s,gross,dividend=0){
+ if(s.salaryTaxMode!=='progressive')return gross*(s.salaryTax??30)/100;
+ const yelIncome=Math.max(0,s.yelIncome??40000),daily=yelIncome*(yelIncome>=17870?.0101:.0019);
+ const earned=Math.max(0,gross-Math.min(gross,750)),net=Math.max(0,earned-daily);
+ const basic=x=>Math.max(0,Math.min(x,4400-Math.max(0,x-4400)*.18));
+ const taxable=Math.max(0,net-basic(net));
+ let state=0;const b=HELSINKI_2027.brackets;
+ for(let i=0;i<b.length;i++)state+=Math.max(0,Math.min(taxable,b[i+1]?.[0]??Infinity)-b[i][0])*b[i][1];
+ const credit=Math.max(0,Math.min(3660,gross*.18)-Math.max(0,Math.min(earned,58250)-38000)*.02);
+ const municipal=taxable*.053,church=taxable*Math.max(0,s.churchTax??0)/100;
+ const healthNet=Math.max(0,yelIncome-daily),health=Math.max(0,healthNet-basic(healthNet))*.0111;
+ const yle=Math.min(160,Math.max(0,Math.max(earned+Math.max(0,s.otherCapital??0)+dividend*.25,yelIncome)-15150)*.025);
+ return Math.max(0,state+municipal+church+health-credit)+daily+yle;
+}
 function yearStep(s,year,o,state){
  let {equity,retained,losses}=state;
  const capitalTax=x=>Math.max(0,Math.min(x,30000))*.30+Math.max(0,x-30000)*.34;
@@ -20,9 +36,9 @@ function yearStep(s,year,o,state){
  const corporateTax=taxable*(year>=2027?s.taxLater:s.taxNow)/100,after=pre-corporateTax;
  const limit=Math.max(0,equity)*.08;
  const dividend=Math.max(0,Math.min(limit,150000,retained,equity-s.reserve,equity+Math.min(0,after)-s.reserve))*(o.skipDividends?0:Math.max(0,Math.min(100,o.payout??s.payout)))/100;
- const dividendTax=capitalTax(s.otherCapital+dividend*.25)-capitalTax(s.otherCapital),netSalary=salary*(1-s.salaryTax/100);
+ const dividendTax=capitalTax(s.otherCapital+dividend*.25)-capitalTax(s.otherCapital),salaryTax=salaryTaxEstimate(s,salary,dividend),netSalary=salary-salaryTax;
  equity+=after-dividend;retained+=after-dividend;
- return {year,operating,employees:staff.employees,employeeRevenue:staff.employeeRevenue,employeeCost:staff.employeeCost,employeeProfit:staff.employeeProfit,salary,cost,pre,corporateTax,after,limit,dividend,dividendTax,netDividend:dividend-dividendTax,netSalary,net:netSalary+dividend-dividendTax,equity,retained,losses};
+ return {year,operating,employees:staff.employees,employeeRevenue:staff.employeeRevenue,employeeCost:staff.employeeCost,employeeProfit:staff.employeeProfit,salary,cost,pre,corporateTax,after,limit,dividend,dividendTax,netDividend:dividend-dividendTax,salaryTax,salaryTaxRate:salary>0?salaryTax/salary*100:0,netSalary,net:netSalary+dividend-dividendTax,equity,retained,losses};
 }
 function project(s,overrides={}){
  let state={equity:s.opening,retained:s.retained,losses:0},rows=[];
@@ -48,6 +64,10 @@ function maximizePersonal(s,overrides={}){
    const max=Math.min(cap,Math.floor(lo*100+eps)/100),factor=12*(1+s.employer/100);
    const values=new Set([0,max,Math.min(max,Math.max(0,o.salary??s.salary)),Math.min(max,Math.max(0,zero.pre/factor)),Math.min(max,Math.max(0,(zero.pre-state.losses)/factor))]);
    for(let j=1;j<24;j++)values.add(Math.floor(max*j/24*100)/100);
+   if(s.salaryTaxMode==='progressive'){
+     const daily=(s.yelIncome??40000)*((s.yelIncome??40000)>=17870?.0101:.0019);
+     for(const gross of [3660/.18,750+daily+22700,750+daily+28844,750+daily+33600,38750,750+daily+41400,750+daily+53800,59000])values.add(Math.min(max,Math.max(0,gross/12)));
+   }
    return [...values].map(v=>Math.floor(v*100+eps)/100);
  };
  for(let i=0;i<years.length;i++){
@@ -75,7 +95,7 @@ function maximizePersonal(s,overrides={}){
    const width=Math.max(1,(hi-lo)/95),buckets=new Map();
    for(const st of states){const key=Math.floor((st.equity-lo)/width)+':'+Math.floor(st.losses/Math.max(1000,width));const prev=buckets.get(key);if(!prev||st.total>prev.total)buckets.set(key,st);}
    const frontier=[...buckets.values()];
-   const value=st=>st.total+Math.max(0,st.equity-s.reserve)*Math.max(0,(1-s.salaryTax/100)/(1+s.employer/100),.925*(1-Math.pow(.92,remaining)));
+   const value=st=>st.total+Math.max(0,st.equity-s.reserve)*Math.max(0,(s.salaryTaxMode==='progressive'?.75:1-s.salaryTax/100)/(1+s.employer/100),.925*(1-Math.pow(.92,remaining)));
    frontier.sort((a,b)=>value(b)-value(a));
    beam=frontier.slice(0,96);
    // Preserve the extremes even if near-term personal income is low.
@@ -88,5 +108,5 @@ function maximizePersonal(s,overrides={}){
  if(feasible(baseline)&&before>=total-eps)return {ok:true,unchanged:true,overrides,rows:baseline,before,total:before};
  return {ok:true,overrides:optimized,rows:output,before,total};
 }
-if(typeof module!=='undefined')module.exports={project,employeeEconomics,maximizePersonal};else {root.project=project;root.employeeEconomics=employeeEconomics;root.maximizePersonal=maximizePersonal;}
+if(typeof module!=='undefined')module.exports={project,employeeEconomics,maximizePersonal,salaryTaxEstimate};else {root.project=project;root.employeeEconomics=employeeEconomics;root.maximizePersonal=maximizePersonal;root.salaryTaxEstimate=salaryTaxEstimate;}
 })(typeof globalThis!=='undefined'?globalThis:this);
