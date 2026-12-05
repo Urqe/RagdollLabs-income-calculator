@@ -10,32 +10,49 @@ function employeeEconomics(s,o={}){
  const employeeRevenue=employees*unitRevenue, employeeCost=employees*unitCost;
  return {employees,employeeRevenue,employeeCost,employeeProfit:employeeRevenue-employeeCost,unitRevenue,unitCost,breakEven:capacity>0?unitCost/capacity*100:null};
 }
-// Helsinki 2027 planning estimate; company-paid YEL, no TyEL or employee unemployment deductions.
-const HELSINKI_2027={municipal:.053,brackets:[[0,.1264],[22700,.19],[33600,.3025],[41400,.3325],[53800,.375]]};
-const EXPENSE_DEDUCTION=750, BASIC_ALLOWANCE=4400, BASIC_PHASEOUT=.18;
-const CREDIT_CAP=3660, CREDIT_RATE=.18, CREDIT_PHASEOUT_START=38000, CREDIT_PHASEOUT_END=58250;
+// Calendar-year Helsinki profiles for a YEL-insured owner paid by their own Oy.
+const TAX_PROFILES={
+ 2026:{brackets:[[0,.1264],[22000,.19],[32600,.3025],[40100,.3325],[52100,.375]],
+   basic:4265,creditCap:3430,creditStart:35000,creditEnd:50550,
+   healthRate:.011,dailyRate:.0088,dailyThreshold:17255,yelSurcharge:.0023},
+ 2027:{brackets:[[0,.1264],[22700,.19],[33600,.3025],[41400,.3325],[53800,.375]],
+   basic:4400,creditCap:3660,creditStart:38000,creditEnd:58250,
+   healthRate:.0111,dailyRate:.0082,dailyThreshold:17870,yelSurcharge:.0019}
+};
+const HELSINKI_MUNICIPAL_RATE=.053, EXPENSE_DEDUCTION=750, BASIC_PHASEOUT=.18;
+const CREDIT_RATE=.18, CREDIT_PHASEOUT=.02;
 const YLE_START=15150, YLE_CAP=160, YLE_RATE=.025;
 const CAPITAL_THRESHOLD=30000, TAXABLE_DIVIDEND_SHARE=.25;
-const basicAllowance=net=>Math.max(0,Math.min(net,BASIC_ALLOWANCE-Math.max(0,net-BASIC_ALLOWANCE)*BASIC_PHASEOUT));
+const basicAllowance=(net,maximum)=>Math.max(0,Math.min(net,maximum-Math.max(0,net-maximum)*BASIC_PHASEOUT));
 const yelWorkIncome=s=>Math.max(0,s.yelIncome??40000);
-const dailyContribution=income=>income*(income>=17870?.0101:.0019);
+const dailyContribution=(income,profile)=>income*(profile.yelSurcharge+(income>=profile.dailyThreshold?profile.dailyRate:0));
+const profileYear=year=>year===2026?2026:2027;
 
-function progressiveTaxParts(s,gross,dividend){
- const yelIncome=yelWorkIncome(s),daily=dailyContribution(yelIncome);
+function personalTaxYear(s,year=s.start??2027){
+ return s.salaryTaxMode==='progressive'?profileYear(year):null;
+}
+
+function progressiveTaxParts(s,gross,dividend,profile){
+ const yelIncome=yelWorkIncome(s),daily=dailyContribution(yelIncome,profile);
  const earned=Math.max(0,gross-EXPENSE_DEDUCTION),net=Math.max(0,earned-daily);
- const taxable=net-basicAllowance(net);
- let state=0;const b=HELSINKI_2027.brackets;
- for(let i=0;i<b.length;i++)state+=Math.max(0,Math.min(taxable,b[i+1]?.[0]??Infinity)-b[i][0])*b[i][1];
- const credit=Math.min(CREDIT_CAP,gross*CREDIT_RATE)-Math.max(0,Math.min(earned,CREDIT_PHASEOUT_END)-CREDIT_PHASEOUT_START)*.02;
- const municipal=taxable*HELSINKI_2027.municipal,church=taxable*Math.max(0,s.churchTax??0)/100;
- const healthNet=Math.max(0,yelIncome-daily),health=(healthNet-basicAllowance(healthNet))*.0111;
+ const taxable=net-basicAllowance(net,profile.basic);
+ let state=0;const brackets=profile.brackets;
+ for(let i=0;i<brackets.length;i++){
+   const [threshold,rate]=brackets[i];
+   state+=Math.max(0,Math.min(taxable,brackets[i+1]?.[0]??Infinity)-threshold)*rate;
+ }
+ const credit=Math.min(profile.creditCap,gross*CREDIT_RATE)
+   -Math.max(0,Math.min(earned,profile.creditEnd)-profile.creditStart)*CREDIT_PHASEOUT;
+ const municipal=taxable*HELSINKI_MUNICIPAL_RATE,church=taxable*Math.max(0,s.churchTax??0)/100;
+ const healthNet=Math.max(0,yelIncome-daily),health=(healthNet-basicAllowance(healthNet,profile.basic))*profile.healthRate;
  const yleIncome=earned+Math.max(0,s.otherCapital??0)+dividend*TAXABLE_DIVIDEND_SHARE;
  return {daily,incomeTax:state+municipal+church+health-credit,yleIncome};
 }
 
-function salaryTaxEstimate(s,gross,dividend=0){
- if(s.salaryTaxMode!=='progressive')return gross*(s.salaryTax??30)/100;
- const {daily,incomeTax,yleIncome}=progressiveTaxParts(s,gross,dividend);
+function salaryTaxEstimate(s,gross,dividend=0,year=s.start??2027){
+ const taxYear=personalTaxYear(s,year);
+ if(taxYear===null)return gross*(s.salaryTax??30)/100;
+ const {daily,incomeTax,yleIncome}=progressiveTaxParts(s,gross,dividend,TAX_PROFILES[taxYear]);
  const yle=Math.min(YLE_CAP,Math.max(0,Math.max(yleIncome,yelWorkIncome(s))-YLE_START)*YLE_RATE);
  return Math.max(0,incomeTax)+daily+yle;
 }
@@ -97,12 +114,21 @@ function yearStep(s,year,o,state){
  const dividend=Math.max(0,Math.min(cap,lossAdjustedReserve))*payoutFraction(s,o);
  const dividendLimitReason=lossAdjustedReserve<cap?'Reserve after projected loss':reason;
  const dividendTax=capitalTax(otherCapital+dividend*TAXABLE_DIVIDEND_SHARE)-capitalTax(otherCapital);
- const salaryTax=salaryTaxEstimate(s,salary,dividend),netSalary=salary-salaryTax;
+ const salaryTax=salaryTaxEstimate(s,salary,dividend,year),netSalary=salary-salaryTax;
  equity+=after-dividend;retained+=after-dividend;
  return {year,operating,employees:staff.employees,employeeRevenue:staff.employeeRevenue,employeeCost:staff.employeeCost,
    employeeProfit:staff.employeeProfit,salary,yel,cost,pre,corporateTax,after,limit,preferentialLimit,dividendLimitReason,
    dividend,dividendTax,netDividend:dividend-dividendTax,salaryTax,salaryTaxRate:salary>0?salaryTax/salary*100:0,
    netSalary,net:netSalary+dividend-dividendTax,equity,retained,losses,[lossBalances]:remaining};
+}
+
+function salaryTaxBreakpoints(s,profile){
+ const daily=dailyContribution(yelWorkIncome(s),profile);
+ const allowanceEnd=profile.basic*(1+1/BASIC_PHASEOUT);
+ const fromTaxable=value=>value<allowanceEnd?profile.basic+value/(1+BASIC_PHASEOUT):value;
+ return [EXPENSE_DEDUCTION,EXPENSE_DEDUCTION+daily+profile.basic,EXPENSE_DEDUCTION+daily+allowanceEnd,
+   profile.creditCap/CREDIT_RATE,EXPENSE_DEDUCTION+profile.creditStart,EXPENSE_DEDUCTION+profile.creditEnd,
+   ...profile.brackets.map(([value])=>EXPENSE_DEDUCTION+daily+fromTaxable(value))];
 }
 
 function findSalaryBreakpoints(s,year,o,state,zero,max,evaluate){
@@ -116,16 +142,8 @@ function findSalaryBreakpoints(s,year,o,state,zero,max,evaluate){
    add((zero.pre+state.equity-s.reserve-cap)/factor);
    add((zero.pre+state.equity-s.reserve)/factor);
  }
- if(s.salaryTaxMode==='progressive'){
-   const daily=dailyContribution(yelWorkIncome(s));
-   const allowanceEnd=BASIC_ALLOWANCE*(1+1/BASIC_PHASEOUT);
-   const fromTaxable=value=>value<allowanceEnd?BASIC_ALLOWANCE+value/(1+BASIC_PHASEOUT):value;
-   const grossBreakpoints=[EXPENSE_DEDUCTION,EXPENSE_DEDUCTION+daily+BASIC_ALLOWANCE,
-     EXPENSE_DEDUCTION+daily+allowanceEnd,CREDIT_CAP/CREDIT_RATE,
-     EXPENSE_DEDUCTION+CREDIT_PHASEOUT_START,EXPENSE_DEDUCTION+CREDIT_PHASEOUT_END,
-     ...HELSINKI_2027.brackets.map(([value])=>EXPENSE_DEDUCTION+daily+fromTaxable(value))];
-   grossBreakpoints.forEach(gross=>add(gross/12));
- }
+ const profile=TAX_PROFILES[personalTaxYear(s,year)];
+ if(profile)salaryTaxBreakpoints(s,profile).forEach(gross=>add(gross/12));
  // Between these points the dividend and each unclamped tax component are affine.
  // Interpolate wherever a component crosses a tax threshold or a clamp boundary.
  const addCrossings=(left,right,a,b,levels)=>{
@@ -138,7 +156,7 @@ function findSalaryBreakpoints(s,year,o,state,zero,max,evaluate){
  const at=salary=>{
    const dividend=evaluate(salary).dividend;
    return {capital:(s.otherCapital??0)+dividend*TAXABLE_DIVIDEND_SHARE,
-     tax:s.salaryTaxMode==='progressive'?progressiveTaxParts(s,salary*12,dividend):null};
+     tax:profile?progressiveTaxParts(s,salary*12,dividend,profile):null};
  };
  let left=intervals[0],a=at(left);
  for(const right of intervals.slice(1)){
@@ -213,9 +231,9 @@ function maximizePersonal(s,overrides={},options={}){
    const max=Math.min(cap,Math.floor(lo*100+eps)/100),factor=12*(1+s.employer/100);
    const values=new Set([0,max,Math.min(max,Math.max(0,o.salary??s.salary)),Math.min(max,Math.max(0,zero.pre/factor)),Math.min(max,Math.max(0,(zero.pre-state.losses)/factor))]);
    for(let j=1;j<24;j++)values.add(Math.floor(max*j/24*100)/100);
-   if(s.salaryTaxMode==='progressive'){
-     const daily=dailyContribution(yelWorkIncome(s));
-     for(const gross of [3660/.18,750+daily+22700,750+daily+28844,750+daily+33600,38750,750+daily+41400,750+daily+53800,59000])values.add(Math.min(max,Math.max(0,gross/12)));
+   const profile=TAX_PROFILES[personalTaxYear(s,year)];
+   if(profile){
+     for(const gross of salaryTaxBreakpoints(s,profile))values.add(Math.min(max,Math.max(0,gross/12)));
    }
    return [...values].map(v=>Math.floor(v*100+eps)/100);
  };
@@ -260,5 +278,31 @@ function maximizePersonal(s,overrides={},options={}){
  if(feasible(baseline)&&before>=total-eps)return {ok:true,unchanged:true,overrides,rows:baseline,before,total:before};
  return {ok:true,overrides:optimized,rows:output,before,total};
 }
-if(typeof module!=='undefined')module.exports={project,employeeEconomics,maximizePersonal,salaryTaxEstimate,yelExpense};else {root.project=project;root.employeeEconomics=employeeEconomics;root.maximizePersonal=maximizePersonal;root.salaryTaxEstimate=salaryTaxEstimate;root.yelExpense=yelExpense;}
+// Cash timing is a separate estimate. Recurring flows follow the annual model
+// evenly, and the full company dividend leaves cash in the selected month.
+function projectCashFlow(s,rows=project(s)){
+ if(!Number.isFinite(s.openingCash))return null;
+ const dividendMonth=s.dividendMonth??6;
+ let balance=s.openingCash,lowest=null,shortfalls=0;
+ const months=[];
+ for(const row of rows){
+   const opening=balance;
+   const recurring=(row.operating+row.employeeProfit-row.cost-row.corporateTax)/12;
+   for(let month=1;month<=12;month++){
+     const dividend=month===dividendMonth?row.dividend:0;
+     const cash=opening+month*recurring-(month>=dividendMonth?row.dividend:0);
+     // Keep floating point residue from flagging a zero balance as a shortfall.
+     balance=Math.abs(cash)<1e-8?0:cash;
+     const record={year:row.year,month,recurring,dividend,closingCash:balance};
+     if(lowest===null||balance<lowest.closingCash)lowest=record;
+     if(balance<0)shortfalls++;
+     months.push(record);
+   }
+ }
+ return {months,lowest,closingCash:balance,shortfalls};
+}
+
+const calculator={project,projectCashFlow,employeeEconomics,maximizePersonal,salaryTaxEstimate,personalTaxYear,yelExpense};
+if(typeof module!=='undefined')module.exports=calculator;
+else Object.assign(root,calculator);
 })(typeof globalThis!=='undefined'?globalThis:this);
