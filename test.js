@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {project,employeeEconomics,maximizePersonal,salaryTaxEstimate}=require('./model');
+const {project,employeeEconomics,maximizePersonal,salaryTaxEstimate,yelExpense}=require('./model');
 const s={start:2027,years:2,profit:100000,salary:0,salaryTax:30,employer:0,yel:0,opening:0,retained:0,reserve:0,payout:100,taxNow:20,taxLater:18,otherCapital:0};
 const r=project(s);
 assert.equal(r[0].dividend,0);assert.equal(r[0].equity,82000);
@@ -63,4 +63,15 @@ assert.ok(ot.ok);if(!ot.unchanged)assert.ok(ot.rows.every(x=>x.targetNetMonthly=
 const crowd={...s,years:1,opening:100000,retained:100000,reserve:20000,profit:0,compensationMode:'target',targetNet:4800};
 const cr=project(crowd)[0];assert.ok(Math.abs(cr.net/12-4800)<.01);assert.ok(cr.dividend>0);assert.ok(cr.equity>=20000-.01);
 const peak=project({...crowd,targetNet:6000})[0];assert.ok(peak.net/12>4800);assert.ok(peak.targetShortfallMonthly>0);assert.ok(peak.dividend>0);
+const yelAuto={...s,years:6,yelMode:'auto',yelIncome:40000,yelRate:24.4,newEntrepreneur:true,yelDiscountMonths:48};
+assert.equal(yelExpense(yelAuto,2027),7612.8);
+assert.equal(yelExpense(yelAuto,2030),7612.8);
+assert.equal(yelExpense(yelAuto,2031),9760);
+assert.equal(yelExpense({...yelAuto,newEntrepreneur:false},2027),9760);
+assert.equal(yelExpense({...yelAuto,yelDiscountMonths:18},2028),8686.4);
+assert.equal(yelExpense({...yelAuto,yelMode:'manual',yel:12345},2027),12345);
+assert.equal(yelExpense({...yelAuto,yelIncome:60000},2027),11419.2);
+assert.equal(project(yelAuto)[0].pre,92387.2);
+assert.equal(project(yelAuto)[4].yel,9760);
+assert.ok(maximizePersonal({...yelAuto,years:2}).ok);
 console.log('All model checks passed');

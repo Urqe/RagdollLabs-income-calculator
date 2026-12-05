@@ -32,3 +32,7 @@ The default UI uses 2027 Helsinki state brackets and 5.3% municipal tax, standar
 ## Target monthly net income
 
 Choose Fixed gross salary (default) or Target net income. Target includes annual net dividends divided by twelve, not monthly cash flow. Annual compensation mode and amount can override the master. The sequential solver finds the smallest gross salary in cents that reaches the target using the actual dividend and tax calculation; if unaffordable, it pays at most the affordable salary within the €20,000 monthly cap and reports a shortfall. The reserve is protected whenever attainable without salary; negative operating results may still violate it. Dividends alone may exceed the target. Optimization replaces target modes with annual fixed-gross overrides after confirmation and supports undo. No change to underlying tax assumptions.
+
+## Automatic YEL and new entrepreneur discount
+
+Automatic YEL is the UI default: confirmed work income × standard contribution rate (24.4% planning assumption), reduced by 22% during remaining eligible discount months. The new entrepreneur checkbox defaults to enabled with 48 months remaining, so four full projected calendar years receive the discount. Partial remaining years are prorated. Work income, rate and remaining months are editable; manual mode bypasses the discount. Company-paid YEL is independent of salary and flows into every projection and optimization. Assumes full-year coverage, no rate or income indexation, and actual eligibility; this is not an insurance quote.
