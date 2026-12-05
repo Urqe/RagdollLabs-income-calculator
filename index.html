@@ -15,8 +15,47 @@ body{font-size:14px}main{max-width:1600px;padding:32px 28px}header{margin-bottom
 .comp-mode-label{font-size:12px;font-weight:650;margin-bottom:6px}.comp-switch{display:flex;gap:4px;padding:4px;background:#101820;border:1px solid #344653;border-radius:9px;margin-bottom:14px}.comp-switch button{flex:1;min-width:0;font-size:12px;line-height:1.3;padding:8px 5px;background:transparent;border-color:transparent}.comp-switch button[aria-pressed=true]{background:#244a42;color:#8ce8d3;border-color:#427969}.annual-mode{max-width:180px;padding:8px;background:#101820;color:inherit;border:1px solid #52636f;border-radius:6px;font:inherit}.annual-amount{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.annual-amount small{font-size:10px;color:var(--muted)}.annual-amount .target-short{color:#ff9292}.annual-mode:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 
 .new-entrepreneur{padding:10px 12px;border:1px solid #344653;background:#101820;border-radius:9px;margin-bottom:16px}.new-entrepreneur label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650;cursor:pointer}.new-entrepreneur input{width:18px;height:18px;margin:0}.new-entrepreneur small{display:block;color:var(--muted);font-size:11px;margin-top:5px}#yel-quick{font-size:12px;color:var(--teal);margin-top:5px}#yel-mode{width:100%;padding:9px;color:inherit;background:#101820;border:1px solid #52636f;border-radius:6px;font:inherit;margin-bottom:12px}
-</style></head><body><main><header><div class="eyebrow">RagdollLabs / Financial tools / Finland</div><h1>One Man Oy</h1><p>Explore salary, preferential dividends and retained company wealth over time. All figures are illustrative, in euros.</p></header><div class="layout"><aside class="panel"><details class="assumptions" id="assumptions" open><summary>Scenario assumptions</summary><div id="controls"></div><button id="reset">Reset scenario</button></details></aside><section><div class="cards" id="cards"></div><div class="panel optimizer"><div class="optimizer-top"><div><h2>Maximize personal profit</h2><p class="section-note">Search for a higher cumulative net salary and dividend income over the selected years, while preserving the company reserve when attainable.</p></div><button id="maximize" type="button">Maximize personal profit</button></div><p class="section-note">Uses the selected salary taxation model (Helsinki progressive by default). Corporate wealth remaining at the end is not part of the objective. Replaces annual compensation modes, salary and dividend choices with fixed gross salary overrides, including target-income years. Keeps operating and employee assumptions.</p><div id="optimizer-status" role="status" aria-live="polite"></div><button id="undo-opt" type="button" hidden>Undo optimization</button></div><div class="panel"><h2>Personal net income · monthly equivalent</h2><div class="legend"><span style="--c:var(--blue)">Net salary</span><span style="--c:var(--teal)">Net dividends</span><span style="--c:var(--gold)">Total net income</span><span id="target-legend" style="--c:#d6e0ed" hidden>Target net income (dashed)</span></div><div id="income"></div><div class="chart-readout" id="income-readout" aria-live="polite"></div><p class="chart-note">Dividends are annual distributions, not monthly salary payments.</p></div><div class="panel"><h2>Company net assets & annual profit</h2><div class="legend"><span style="--c:var(--teal)">Closing net assets</span><span style="--c:var(--blue)">After-tax profit</span></div><div id="wealth"></div><div class="chart-readout" id="wealth-readout" aria-live="polite"></div><p id="warning" class="warning" role="status"></p></div><div class="panel"><h2>Annual scenario overrides</h2><p class="section-note">Muted placeholder values inherit the master assumptions; teal borders identify overrides. Operating surplus excludes employee revenue and costs, and is before owner salary, employer costs, YEL and corporate tax. Negative values are allowed. Override the dividend payout percentage or tick Skip dividends to retain all profits for that year. Skip takes precedence; blank payout inherits the master setting. Each year can inherit the master compensation mode or choose fixed gross salary or target combined net income.</p><div class="scroll"><table><thead><tr><th>Year</th><th>Operating surplus (€)</th><th>Compensation mode</th><th>Amount / month (€)</th><th>Dividend payout (%)</th><th>Skip dividends</th></tr></thead><tbody id="overrides"></tbody></table></div><details class="group" id="staff-overrides-group"><summary>Annual employee overrides <span class="staff-badge" id="staff-override-badge"></span></summary><p class="section-note">Set headcount, pay, rate or allocation for individual years. Blank fields inherit the master assumptions; enter 0 to model no employees or no billable work. Each year represents full-year equivalents of employment at the specified headcount.</p><div class="scroll"><table><thead><tr><th>Year</th><th>Employees</th><th>Salary / month (€)</th><th>Rate (€/h)</th><th>Allocation (%)</th></tr></thead><tbody id="staff-overrides"></tbody></table></div></details><button id="clear">Clear all overrides</button></div><div class="panel"><h2>Annual financial breakdown</h2><p class="section-note">Scroll horizontally to inspect all figures. The year stays visible; monthly net income includes the annual dividend equivalent.</p><div class="scroll"><table id="results"></table></div><button id="csv">Export CSV</button></div><div class="panel"><details><summary>Model and limitations</summary><p>Assumes a Finnish resident sole shareholder of an unlisted Oy, calendar-year accounting and YEL coverage. Opening net assets proxy the prior year's mathematical share value; opening distributable earnings are separate. Annual dividends are capped by 8% of opening net assets, €150,000, opening distributable earnings and the chosen reserve, with a conservative allowance for projected losses. No first-year dividend for a new company with zero opening assets. Actual statutory solvency, cash, valuation adjustments and distributable equity must be checked separately. Net assets are not necessarily cash.</p><p>Only preferential dividends are modeled: 25% taxable capital income, 75% exempt; capital tax 30% up to €30,000 and 34% above. Other taxable capital income is assumed nonnegative. The €150,000 limit assumes no other qualifying dividends. Salary defaults to an estimated Helsinki 2027 progressive model: state brackets, 5.3% municipal tax, standard employment expense deduction, basic allowance, employment tax credit, estimated health insurance based on confirmed YEL income, and public broadcasting tax. Optional church tax and manual flat-rate mode are available. The same 2027 salary tax assumptions apply to every year, including 2026 if selected. Health contributions and broadcasting tax can remain payable at zero salary, so net salary can be negative. Other earned income, dependants, age credits and individualized deductions are not modeled. Company-paid YEL is a separate deductible expense based on confirmed work income. Automatic mode uses a 24.4% contribution rate (adjustable) and a 22% new entrepreneur discount during eligible months, up to 48 months from projection start. The model assumes full calendar years of coverage; partial remaining discount years are prorated. Manual mode uses the entered annual expense without a discount. Rates are held constant throughout the projection. Employer percentage excludes YEL. The model assumes tax losses can be used within the projection, without ownership changes or expiry; no investment returns, inflation or VAT.</p><p>Employee expansion assumes full-year employment at a shared salary, hourly rate and allocation, with twelve months of gross pay, separate employer contributions and overhead. Revenue is exclusive of VAT. The owner’s operating surplus excludes employee activity. Additional employee profit or loss flows into corporate taxation and retained earnings. Actual hiring costs, cash timing, employment obligations and reduced owner billability are not automatically modeled.</p><p>Target net income mode uses the smallest affordable gross monthly salary (up to €20,000) that meets the annualized combined net income target, using the selected dividend payout and the same salary tax engine. The configured reserve is protected when attainable without salary. If the business cannot afford the target, the best affordable combined income and remaining shortfall are shown. If dividends alone exceed the target, salary is zero; dividends are not automatically reduced. Net assets are not liquidity. Fixed gross mode remains unconstrained as before.</p><p>Progressive tax sources: <a href="https://vero.fi/henkiloasiakkaat/verokortti-ja-veroilmoitus/tulot/ansiotulot/">2027 state tax scale</a> · <a href="https://www.vero.fi/en/individuals/deductions/what-can-I-deduct/these-deductions-are-calculated-automatically-by-the-tax-administration/">Automatic deductions</a> · <a href="https://vero.fi/en/individuals/tax-cards-and-tax-returns/tax_card/tax-rate-and-income-ceiling/tax-bases/">2027 tax bases</a>.</p><p>Sources: <a href="https://www.vero.fi/en/individuals/property/investments/dividends/dividend-from-an-unlisted-company/">Vero: unlisted dividends</a> · <a href="https://www.vero.fi/en/businesses-and-corporations/taxation/">Vero: business taxation</a> · <a href="https://www.vero.fi/en/About-us/newsroom/changes-in-taxation/corporate-income-tax-rate-to-be-lowered-and-deduction-period-for-business-losses-extended/">Corporate tax change</a> · <a href="https://www.vero.fi/en/individuals/tax-cards-and-tax-returns/tax_card/tax-percentage-calculator/">Salary tax calculator</a>.</p></details></div></section></div><footer>Scenario planning only, not tax or investment advice. No account, server or tracking. Values remain in this browser session.</footer></main><script src="model.js?v=8"></script><script>
-const defaults={start:2027,years:10,profit:120000,salary:5000,compensationMode:'gross',targetNet:5000,salaryTax:30,salaryTaxMode:'progressive',yelIncome:40000,churchTax:0,employer:2,yel:10000,yelMode:'auto',yelRate:24.4,newEntrepreneur:true,yelDiscountMonths:48,opening:0,retained:0,reserve:20000,payout:100,taxNow:20,taxLater:18,otherCapital:0,employees:0,employeeSalary:6000,employeeRate:100,employeeAllocation:80,employeeDays:220,employeeHours:7.5,employeeContributions:20,employeeOverhead:5000};
+.scenario-actions,.year-heading{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.scenario-actions{margin-top:16px}.section-note strong{color:#f0f5f8}
+.year-heading{justify-content:space-between;margin-bottom:12px}.year-heading h2{margin:0}
+.year-heading select,.annual-mode{min-height:40px}.year-metrics,.plan-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
+.year-metrics div,.plan-comparison div{min-width:0;padding:8px 0;border-bottom:1px solid #344653}
+.year-metrics dt,.plan-comparison dt{color:var(--muted);font-size:12px}.year-metrics dd,.plan-comparison dd{font-weight:650;margin:2px 0 0;overflow-wrap:anywhere}
+#results-context{margin-bottom:16px}#results-context p{margin:4px 0}#optimizer-preview{margin-top:12px}
+#optimizer-preview ul{padding-left:22px}#results tbody th{background:var(--panel)}#allow-dividend-changes{margin:0 6px 0 0}
+.optimizer-option{display:inline-flex;align-items:center;min-height:36px;margin-top:8px}
+.annual-mode[data-inherited="false"]{border-color:var(--teal);background:#132e2c}
+.loss-list{padding-left:20px}.loss-list li{margin-bottom:4px}.loss-list button{margin-left:6px;min-height:32px}
+#opening-losses-form label{display:block;margin-bottom:8px}
+#opening-losses-form input,#opening-share-value{max-width:100%;margin-left:4px}
+@media(max-width:600px){.projection-chart{display:none}.year-heading select{min-height:44px}.year-metrics dd{font-size:16px}}
+</style></head><body><main><header><div class="eyebrow">RagdollLabs / Financial tools / Finland</div><h1>One Man Oy</h1><p>Explore salary, preferential dividends and retained company wealth over time. All figures are illustrative, in euros.</p></header><div class="layout"><aside class="panel"><details class="assumptions" id="assumptions" open><summary>Scenario assumptions</summary><div id="controls"></div><div class="scenario-actions">
+<button id="save-scenario" type="button">Save on this device</button>
+<button id="load-scenario" type="button" disabled>Restore saved scenario</button>
+<button id="reset" type="button">Reset scenario</button>
+</div><p class="section-note" id="save-status" role="status"></p></details></aside><section>
+<div class="cards" id="cards"></div>
+<div id="results-context">
+<p class="section-note" id="assumed-tax"></p>
+<p class="section-note" id="assumed-yel"></p>
+<p id="warning" class="warning" role="status"></p>
+</div>
+<div class="panel" aria-labelledby="year-title">
+<div class="year-heading"><h2 id="year-title">Year at a glance</h2><label for="result-year">Year <select class="annual-mode" id="result-year"></select></label></div>
+<dl class="year-metrics" id="year-metrics" aria-live="polite"></dl>
+<p class="section-note" id="dividend-constraint"></p>
+<p class="section-note">Dividend payments depend on distributable equity, liquidity and statutory solvency. Net assets measure company wealth, including assets held outside cash.</p>
+</div>
+<div class="panel optimizer">
+<div class="optimizer-top"><div><h2>Compensation plan comparison</h2><p class="section-note">Compare estimated cumulative personal income and closing net assets. The search prioritizes personal income and protects the reserve where attainable.</p></div><button id="maximize" type="button">Find a compensation plan</button></div>
+<label class="optimizer-option"><input id="allow-dividend-changes" type="checkbox">Allow payouts in years marked Skip dividends</label>
+<div id="optimizer-status" role="status" aria-live="polite"></div>
+<div id="optimizer-preview" hidden></div>
+<button id="apply-opt" type="button" hidden>Apply plan</button>
+<button id="undo-opt" type="button" hidden>Undo optimization</button>
+</div>
+<div class="panel projection-chart"><h2>Personal net income · monthly equivalent</h2><div class="legend"><span style="--c:var(--blue)">Net salary</span><span style="--c:var(--teal)">Net dividends</span><span style="--c:var(--gold)">Total net income</span><span id="target-legend" style="--c:#d6e0ed" hidden>Target net income (dashed)</span></div><div id="income"></div><div class="chart-readout" id="income-readout" aria-live="polite"></div><p class="chart-note">Dividends are annual distributions, not monthly salary payments.</p></div><div class="panel projection-chart"><h2>Company net assets & annual profit</h2><div class="legend"><span style="--c:var(--teal)">Closing net assets</span><span style="--c:var(--blue)">After-tax profit</span></div><div id="wealth"></div><div class="chart-readout" id="wealth-readout" aria-live="polite"></div></div><div class="panel"><h2>Annual scenario overrides</h2><p class="section-note">Blank amounts use the master amount for the selected mode. Teal borders identify explicit settings. Operating surplus excludes employee revenue and costs, and is before owner salary, employer costs, YEL and corporate tax. Negative values are allowed. Override the dividend payout percentage or tick Skip dividends to retain all profits for that year. Skip takes precedence; blank payout inherits the master setting. Each year can inherit the master compensation mode or choose fixed gross salary or target combined net income.</p><div class="scroll"><table><thead><tr><th>Year</th><th>Operating surplus (€)</th><th>Compensation mode</th><th>Amount / month (€)</th><th>Dividend payout (%)</th><th>Skip dividends</th></tr></thead><tbody id="overrides"></tbody></table></div><details class="group" id="staff-overrides-group"><summary>Annual employee overrides <span class="staff-badge" id="staff-override-badge"></span></summary><p class="section-note">Set headcount, pay, rate or allocation for individual years. Blank fields inherit the master assumptions; enter 0 to model no employees or no billable work. Each year represents full-year equivalents of employment at the specified headcount.</p><div class="scroll"><table><thead><tr><th>Year</th><th>Employees</th><th>Salary / month (€)</th><th>Rate (€/h)</th><th>Allocation (%)</th></tr></thead><tbody id="staff-overrides"></tbody></table></div></details><button id="clear">Clear all overrides</button></div><div class="panel"><h2>Annual financial breakdown</h2><p class="section-note">Scroll horizontally to inspect all figures. The year stays visible; monthly net income includes the annual dividend equivalent.</p><div class="scroll"><table id="results"></table></div><button id="csv">Export CSV</button></div><div class="panel"><details><summary>Model and limitations</summary><p>Assumes a Finnish resident sole shareholder of an unlisted Oy, calendar-year accounting and YEL coverage. Opening net assets proxy the prior year's mathematical share value; opening distributable earnings are separate. Annual modeled dividends are capped by 8% of the mathematical share value, your remaining preferential threshold, opening distributable earnings and the chosen reserve, with a conservative allowance for projected losses. You can enter a confirmed mathematical share value for the first year. A new company with zero opening assets and zero opening distributable earnings shows no first-year dividend. Actual statutory solvency, cash, valuation adjustments and distributable equity must be checked separately. Net assets are not necessarily cash.</p><p>Only preferential dividends are modeled: 25% taxable capital income, 75% exempt; capital tax 30% up to €30,000 and 34% above. Other taxable capital income is assumed nonnegative. The €150,000 preferential threshold applies across all qualifying dividends received in the year. Enter other qualifying dividends as a gross amount to reduce this threshold. Include their taxable portion separately in other taxable capital income. Salary defaults to an estimated Helsinki 2027 progressive model: state brackets, 5.3% municipal tax, standard employment expense deduction, basic allowance, employment tax credit, estimated health insurance based on confirmed YEL income, and public broadcasting tax. Optional church tax and manual flat-rate mode are available. The same 2027 salary tax assumptions apply to every year, including 2026 if selected. Health contributions and broadcasting tax can remain payable at zero salary, so net salary can be negative. Other earned income, dependants, age credits and individualized deductions are not modeled. Company-paid YEL is a separate deductible expense based on confirmed work income. Automatic mode uses a 24.4% contribution rate (adjustable) and a 22% new entrepreneur discount during eligible months, up to 48 months from projection start, after you confirm eligibility. The model assumes full calendar years of coverage; partial remaining discount years are prorated. Manual mode uses the entered annual expense without a discount. Rates are held constant throughout the projection. Employer percentage excludes YEL. Confirmed opening business losses are entered by tax year and used oldest first. The model uses a 10-year period for pre-2026 losses and a 25-year period for losses from 2026 onward, assuming continued eligibility. Investment returns, inflation and VAT are outside the projection.</p><p>Employee expansion assumes full-year employment at a shared salary, hourly rate and allocation, with twelve months of gross pay, separate employer contributions and overhead. Revenue is exclusive of VAT. The owner’s operating surplus excludes employee activity. Additional employee profit or loss flows into corporate taxation and retained earnings. Actual hiring costs, cash timing, employment obligations and reduced owner billability are not automatically modeled.</p><p>Target net income mode uses the smallest affordable gross monthly salary (up to €20,000) that meets the annualized combined net income target, using the selected dividend payout and the same salary tax engine. The configured reserve is protected when attainable without salary. If the business cannot afford the target, the best affordable combined income and remaining shortfall are shown. If dividends alone exceed the target, salary is zero; dividends are not automatically reduced. Net assets are not liquidity. Fixed gross mode remains unconstrained as before.</p><p>Progressive tax sources: <a href="https://vero.fi/henkiloasiakkaat/verokortti-ja-veroilmoitus/tulot/ansiotulot/">2027 state tax scale</a> · <a href="https://www.vero.fi/en/individuals/deductions/what-can-I-deduct/these-deductions-are-calculated-automatically-by-the-tax-administration/">Automatic deductions</a> · <a href="https://vero.fi/en/individuals/tax-cards-and-tax-returns/tax_card/tax-rate-and-income-ceiling/tax-bases/">2027 tax bases</a>.</p><p>Sources: <a href="https://www.vero.fi/en/individuals/property/investments/dividends/dividend-from-an-unlisted-company/">Vero: unlisted dividends</a> · <a href="https://www.vero.fi/en/businesses-and-corporations/taxation/">Vero: business taxation</a> · <a href="https://www.vero.fi/en/About-us/newsroom/changes-in-taxation/corporate-income-tax-rate-to-be-lowered-and-deduction-period-for-business-losses-extended/">Corporate tax change</a> · <a href="https://www.vero.fi/en/individuals/tax-cards-and-tax-returns/tax_card/tax-percentage-calculator/">Salary tax calculator</a>.</p></details></div></section></div><footer>Scenario planning only, not tax or investment advice. No account, server or tracking. You can save one scenario in this browser on this device.</footer></main><script src="model.js?v=9"></script><script>
+const defaults={start:2027,years:10,profit:120000,salary:5000,compensationMode:'gross',targetNet:5000,salaryTax:30,salaryTaxMode:'progressive',yelIncome:40000,churchTax:0,employer:2,yel:10000,yelMode:'auto',yelRate:24.4,newEntrepreneur:false,yelDiscountMonths:48,opening:0,retained:0,openingShareValue:null,openingLosses:{},otherPreferentialDividends:0,reserve:20000,payout:100,taxNow:20,taxLater:18,otherCapital:0,employees:0,employeeSalary:6000,employeeRate:100,employeeAllocation:80,employeeDays:220,employeeHours:7.5,employeeContributions:20,employeeOverhead:5000};
 let s={...defaults},o={},rows=[];
 const fields=[
 ['targetNet','Target monthly net income',0,20000,100,'Combined net salary and annual net dividends divided by 12. Salary adjusts automatically within the company reserve and salary cap.'],
@@ -37,7 +76,8 @@ const fields=[
 ['payout','Eligible dividend payout (%)',0,100,1,'Share of the capped preferential dividend actually distributed.'],
 ['taxNow','2026 corporate tax (%)',0,40,.5,'Default 20% for 2026.'],
 ['taxLater','2027+ corporate tax (%)',0,40,.5,'Default 18% from 2027; adjustable for future changes.'],
-['otherCapital','Other taxable capital income',0,200000,1000,'Used to determine marginal capital income tax.'],
+['otherCapital','Other taxable capital income',0,200000,1000,'Include the taxable share of any other dividends here. Used to determine marginal capital income tax.'],
+['otherPreferentialDividends','Other qualifying gross dividends / year',0,150000,1000,'Reduces your available €150,000 preferential threshold. Applies as an assumption in every projected year.'],
 ['employees','Employees (excluding owner)',0,20,1,'Full-year headcount. Zero preserves the solo business scenario.'],
 ['employeeSalary','Gross salary / month',0,20000,100,'Per employee; paid for all 12 months.'],
 ['employeeRate','Hourly billing rate (€)',0,300,5,'Per employee; excluding VAT.'],
@@ -47,20 +87,77 @@ const fields=[
 ['employeeContributions','Employer contributions (%)',0,50,.5,'Illustrative salary-related employer costs, separate from owner YEL.'],
 ['employeeOverhead','Other annual costs / employee',0,30000,100,'Equipment, healthcare, applicable holiday bonus and administration.']];
 const $=id=>document.getElementById(id), euro=v=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(v);
+function capitalControls(open){
+ return '<details class="group" id="capital-group" '+(open?'open':'')+'><summary>Starting capital and reserves</summary>'
+   +['opening','retained','reserve'].map(masterField).join('')
+   +'<div class="control"><label for="opening-share-value">Confirmed mathematical share value (€)</label><input id="opening-share-value" type="number" min="0" max="20000000" step="0.01" value="'+(s.openingShareValue??'')+'" aria-describedby="share-value-help"><small id="share-value-help">Optional for the first year. A blank entry uses opening net assets.</small></div>'
+   +'<form id="opening-losses-form"><p class="section-note">Confirmed opening tax losses</p><label>Loss year <input id="loss-year" type="number" required min="1" step="1"></label>'
+   +'<label>Amount (€) <input id="loss-amount" type="number" required min="0.01" max="100000000" step="0.01"></label>'
+   +'<button type="submit">Set tax loss for year</button></form><ul class="loss-list" id="loss-list"></ul><p class="section-note" id="loss-status" role="status"></p></details>';
+}
+function renderOpeningLosses(){
+ $('loss-year').max=s.start-1;
+ const entries=Object.entries(s.openingLosses);
+ $('loss-list').innerHTML=entries.map(([year,amount])=>{
+   const term=Number(year)>=2026?25:10;
+   const note=Number(year)>=s.start?' · use a projection start after the loss year':s.start>Number(year)+term?' · deduction period ended':'';
+   return '<li>'+year+' · '+euro(amount)+note+' <button type="button" data-loss-year="'+year+'" aria-label="Remove '+year+' loss">Remove</button></li>';
+ }).join('');
+}
+function masterField(k){const [key,label,min,max,step,help]=fields.find(f=>f[0]===k);return '<div class="control"><label for="n-'+key+'"><span>'+label+'</span><input id="n-'+key+'" type="number" min="'+min+'" max="'+max+'" step="'+step+'" value="'+s[key]+'" aria-describedby="help-'+key+'"></label><input aria-label="'+label+'" aria-describedby="help-'+key+'" id="r-'+key+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+s[key]+'"><small id="help-'+key+'">'+help+'</small></div>';};
 function controls(){
  const expanded=Object.fromEntries(Array.from($('controls').querySelectorAll('details')).map(d=>[d.id,d.open]));
- const field=k=>{const [key,label,min,max,step,help]=fields.find(f=>f[0]===k);return '<div class="control"><label for="n-'+key+'"><span>'+label+'</span><input id="n-'+key+'" type="number" min="'+min+'" max="'+max+'" step="'+step+'" value="'+s[key]+'" aria-describedby="help-'+key+'"></label><input aria-label="'+label+'" aria-describedby="help-'+key+'" id="r-'+key+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+s[key]+'"><small id="help-'+key+'">'+help+'</small></div>';};
+ const field=masterField;
  const group=(id,label,keys)=>'<details class="group" id="'+id+'" '+(expanded[id]?'open':'')+'><summary>'+label+'</summary>'+keys.map(field).join('')+'</details>';
- $('controls').innerHTML='<div class="core-title">Core assumptions</div><div class="new-entrepreneur"><label for="new-entrepreneur"><input id="new-entrepreneur" type="checkbox" '+(s.newEntrepreneur?'checked':'')+'> New entrepreneur</label><small>22% YEL discount for eligible months, up to 48.</small><div id="yel-quick" aria-live="polite"></div></div>'+'<div class="comp-mode-label">Owner compensation</div><div class="comp-switch" role="group" aria-label="Owner compensation mode"><button type="button" id="mode-gross">Fixed gross salary</button><button type="button" id="mode-target">Target net income</button></div><div id="gross-fields">'+field('salary')+'</div><div id="target-fields">'+field('targetNet')+'<div id="target-preview" class="staff-preview"></div></div>'+['profit','payout','years'].map(field).join('')+'<details class="group" id="tax-group" '+(expanded['tax-group']?'open':'')+'><summary>Tax and pension assumptions</summary><label class="tax-mode-label" for="tax-mode">Owner salary taxation</label><select id="tax-mode"><option value="progressive" '+(s.salaryTaxMode==='progressive'?'selected':'')+'>Helsinki progressive · 2027</option><option value="flat" '+(s.salaryTaxMode==='flat'?'selected':'')+'>Manual flat rate</option></select><p class="section-note">2027 Helsinki rates held constant for every projection year. YEL-insured owner; no employee pension or unemployment deductions.</p><div id="progressive-fields">'+field('churchTax')+'</div><div id="flat-fields">'+field('salaryTax')+'</div><div id="tax-preview" class="staff-preview"></div>'+'<div class="group"><div class="comp-mode-label">YEL pension insurance</div>'+field('yelIncome')+'<div id="yel-preview" class="staff-preview"></div><details class="group" id="yel-advanced" '+(expanded['yel-advanced']?'open':'')+'><summary>Advanced YEL settings</summary><label class="tax-mode-label" for="yel-mode">Contribution calculation</label><select id="yel-mode"><option value="auto" '+(s.yelMode==='auto'?'selected':'')+'>Automatic</option><option value="manual" '+(s.yelMode==='manual'?'selected':'')+'>Manual annual expense</option></select><div id="yel-auto-fields">'+field('yelRate')+'<div id="discount-months-field">'+field('yelDiscountMonths')+'</div></div><div id="yel-manual-fields">'+field('yel')+'</div></details></div>'+['employer','taxNow','taxLater','otherCapital'].map(field).join('')+'</details>'+group('capital-group','Starting capital and reserves',['opening','retained','reserve'])+group('timeline-group','Timeline settings',['start'])+'<details class="group expansion" id="employee-group" '+(expanded['employee-group']?'open':'')+'><summary>Employee expansion <span class="staff-badge" id="staff-badge"></span></summary><p class="section-note">Optional. Add consulting employees on top of the owner’s operating surplus. All employees share these assumptions unless overridden by year.</p>'+['employees','employeeSalary','employeeRate','employeeAllocation'].map(field).join('')+'<div id="staff-preview" class="staff-preview"></div><details class="group" id="staff-costs" '+(expanded['staff-costs']?'open':'')+'><summary>Working time &amp; employment costs</summary>'+['employeeDays','employeeHours','employeeContributions','employeeOverhead'].map(field).join('')+'</details></details>';
+ $('controls').innerHTML='<div class="core-title">Core assumptions</div><div class="new-entrepreneur"><label for="new-entrepreneur"><input id="new-entrepreneur" type="checkbox" '+(s.newEntrepreneur?'checked':'')+'> I qualify for the new entrepreneur YEL discount</label><small>22% off during eligible months, up to 48. Enter your remaining months in Advanced YEL settings.</small><div id="yel-quick" aria-live="polite"></div></div>'+'<div class="comp-mode-label">Owner compensation</div><div class="comp-switch" role="group" aria-label="Owner compensation mode"><button type="button" id="mode-gross">Fixed gross salary</button><button type="button" id="mode-target">Target net income</button></div><div id="gross-fields">'+field('salary')+'</div><div id="target-fields">'+field('targetNet')+'<div id="target-preview" class="staff-preview"></div></div>'+['profit','payout','years'].map(field).join('')+'<details class="group" id="tax-group" '+(expanded['tax-group']?'open':'')+'><summary>Tax and pension assumptions</summary><label class="tax-mode-label" for="tax-mode">Owner salary taxation</label><select id="tax-mode"><option value="progressive" '+(s.salaryTaxMode==='progressive'?'selected':'')+'>Helsinki progressive · 2027</option><option value="flat" '+(s.salaryTaxMode==='flat'?'selected':'')+'>Manual flat rate</option></select><p class="section-note">2027 Helsinki rates held constant for every projection year. YEL-insured owner; no employee pension or unemployment deductions.</p><div id="progressive-fields">'+field('churchTax')+'</div><div id="flat-fields">'+field('salaryTax')+'</div><div id="tax-preview" class="staff-preview"></div>'+'<div class="group"><div class="comp-mode-label">YEL pension insurance</div>'+field('yelIncome')+'<div id="yel-preview" class="staff-preview"></div><details class="group" id="yel-advanced" '+(expanded['yel-advanced']?'open':'')+'><summary>Advanced YEL settings</summary><label class="tax-mode-label" for="yel-mode">Contribution calculation</label><select id="yel-mode"><option value="auto" '+(s.yelMode==='auto'?'selected':'')+'>Automatic</option><option value="manual" '+(s.yelMode==='manual'?'selected':'')+'>Manual annual expense</option></select><div id="yel-auto-fields">'+field('yelRate')+'<div id="discount-months-field">'+field('yelDiscountMonths')+'</div></div><div id="yel-manual-fields">'+field('yel')+'</div></details></div>'+['employer','taxNow','taxLater','otherCapital','otherPreferentialDividends'].map(field).join('')+'</details>'+capitalControls(expanded['capital-group'])+group('timeline-group','Timeline settings',['start'])+'<details class="group expansion" id="employee-group" '+(expanded['employee-group']?'open':'')+'><summary>Employee expansion <span class="staff-badge" id="staff-badge"></span></summary><p class="section-note">Optional. Add consulting employees on top of the owner’s operating surplus. All employees share these assumptions unless overridden by year.</p>'+['employees','employeeSalary','employeeRate','employeeAllocation'].map(field).join('')+'<div id="staff-preview" class="staff-preview"></div><details class="group" id="staff-costs" '+(expanded['staff-costs']?'open':'')+'><summary>Working time &amp; employment costs</summary>'+['employeeDays','employeeHours','employeeContributions','employeeOverhead'].map(field).join('')+'</details></details>';
  for(const mode of ['gross','target'])$('mode-'+mode).onclick=()=>{s.compensationMode=mode;clearOptimizationNotice();overrideTable();render();};
  $('new-entrepreneur').addEventListener('change',e=>{s.newEntrepreneur=e.target.checked;clearOptimizationNotice();render();});
  $('yel-mode').addEventListener('change',e=>{s.yelMode=e.target.value;clearOptimizationNotice();render();});
- $('tax-mode').addEventListener('change',e=>{s.salaryTaxMode=e.target.value;clearOptimizationNotice();render();});for(const [k,,min,max] of fields)for(const prefix of ['n-','r-'])$(prefix+k).addEventListener('input',e=>{if(e.target.value==='')return;let v=Number(e.target.value);if(!Number.isFinite(v))return;s[k]=Math.min(max,Math.max(min,v));if(k==='years'||k==='start')s[k]=Math.round(s[k]);$( (prefix==='n-'?'r-':'n-')+k).value=s[k];if(k==='years'||k==='start'||k==='profit'||k==='salary'||k==='targetNet'||k==='payout'||k.startsWith('employee'))overrideTable();render();});for(const [k] of fields)$('n-'+k).addEventListener('change',e=>{e.target.value=s[k];});}
+ $('tax-mode').addEventListener('change',e=>{s.salaryTaxMode=e.target.value;clearOptimizationNotice();render();});
+ for(const [k,,min,max] of fields){
+   for(const prefix of ['n-','r-'])$(prefix+k).addEventListener('input',e=>{
+     if(e.target.value==='')return;
+     const value=Number(e.target.value);
+     if(!Number.isFinite(value))return;
+     s[k]=Math.min(max,Math.max(min,value));
+     if(['years','start','yelDiscountMonths'].includes(k))s[k]=Math.round(s[k]);
+     if(k==='employees')s[k]=Math.floor(s[k]);
+     $((prefix==='n-'?'r-':'n-')+k).value=s[k];
+     if(['years','start','profit','salary','targetNet','payout'].includes(k)||k.startsWith('employee'))overrideTable();
+     if(k==='start')renderOpeningLosses();
+     render();
+   });
+   $('n-'+k).addEventListener('change',e=>{e.target.value=s[k];});
+ }
+ $('opening-share-value').addEventListener('input',e=>{
+   if(e.target.validity.badInput)return;
+   s.openingShareValue=e.target.value===''?null:Math.min(20000000,Math.max(0,e.target.valueAsNumber));
+   render();
+ });
+ $('opening-share-value').addEventListener('change',e=>{e.target.value=s.openingShareValue??'';});
+ $('opening-losses-form').onsubmit=e=>{
+   e.preventDefault();
+   const year=$('loss-year').valueAsNumber,amount=$('loss-amount').valueAsNumber;
+   if(!e.target.reportValidity())return;
+   s.openingLosses={...s.openingLosses,[year]:amount};
+   renderOpeningLosses();clearOptimizationNotice();render();
+   $('loss-status').textContent='Loss for '+year+' recorded.';
+ };
+ $('loss-list').onclick=e=>{
+   const year=e.target.dataset.lossYear;
+   if(!year)return;
+   delete s.openingLosses[year];
+   renderOpeningLosses();clearOptimizationNotice();render();
+   $('loss-year').focus();
+   $('loss-status').textContent='Loss for '+year+' removed.';
+ };
+ renderOpeningLosses();
+}
 function overrideTable(){
  $('overrides').innerHTML=Array.from({length:s.years},(_,i)=>{
  const y=s.start+i,v=o[y]||{},selected=v.compensationMode??(v.salary!==undefined?'gross':'inherit'),mode=selected==='inherit'?s.compensationMode:selected,key=mode==='target'?'targetNet':'salary';
  const opt=(value,label)=>'<option value="'+value+'" '+(selected===value?'selected':'')+'>'+label+'</option>';
- return '<tr><td>'+y+'</td><td><input aria-label="'+y+' operating surplus" type="number" step="100" data-year="'+y+'" data-key="profit" placeholder="'+s.profit+'" value="'+(v.profit??'')+'"></td><td><select class="annual-mode" aria-label="'+y+' compensation mode" data-year="'+y+'" data-key="compensationMode">'+opt('inherit','Inherit · '+(s.compensationMode==='target'?'target net':'fixed gross'))+opt('gross','Fixed gross')+opt('target','Target net')+'</select></td><td><div class="annual-amount"><input aria-label="'+y+' '+(mode==='target'?'target net income':'gross salary')+'" type="number" min="0" max="20000" step="0.01" data-year="'+y+'" data-key="'+key+'" placeholder="'+s[key]+'" value="'+(v[key]??'')+'"><small>'+(mode==='target'?'Net incl. dividends':'Gross salary')+'</small><small class="annual-actual" id="actual-'+y+'"></small></div></td><td><input aria-label="'+y+' dividend payout percentage" type="number" min="0" max="100" step="0.01" data-year="'+y+'" data-key="payout" placeholder="'+s.payout+'" value="'+(v.payout??'')+'"></td><td><label class="skip-label"><input type="checkbox" aria-label="Skip dividends in '+y+'" data-year="'+y+'" data-key="skipDividends" '+(v.skipDividends?'checked':'')+'><span>Skip</span></label></td></tr>';
+ return '<tr><td>'+y+'</td><td><input aria-label="'+y+' operating surplus" type="number" step="100" data-year="'+y+'" data-key="profit" placeholder="'+s.profit+'" value="'+(v.profit??'')+'"></td><td><select class="annual-mode" data-inherited="'+(selected==='inherit')+'" aria-label="'+y+' compensation mode" data-year="'+y+'" data-key="compensationMode">'+opt('inherit','Inherit · '+(s.compensationMode==='target'?'target net':'fixed gross'))+opt('gross','Fixed gross')+opt('target','Target net')+'</select></td><td><div class="annual-amount"><input aria-label="'+y+' '+(mode==='target'?'target net income':'gross salary')+'" type="number" min="0" max="20000" step="0.01" data-year="'+y+'" data-key="'+key+'" placeholder="'+s[key]+'" value="'+(v[key]??'')+'"><small>'+(mode==='target'?'Net incl. dividends':'Gross salary')+'</small><small class="annual-actual" id="actual-'+y+'"></small></div></td><td><input aria-label="'+y+' dividend payout percentage" type="number" min="0" max="100" step="0.01" data-year="'+y+'" data-key="payout" placeholder="'+s.payout+'" value="'+(v.payout??'')+'"></td><td><label class="skip-label"><input type="checkbox" aria-label="Skip dividends in '+y+'" data-year="'+y+'" data-key="skipDividends" '+(v.skipDividends?'checked':'')+'><span>Skip</span></label></td></tr>';
  }).join('');renderStaffOverrides();
 }
 const staffKeys=['employees','employeeSalary','employeeRate','employeeAllocation'];
@@ -69,13 +166,15 @@ function renderStaffOverrides(){
 }
 function updateOverride(e){
  const {year,key}=e.target.dataset;if(!key)return;o[year]??={};
- if(key==='compensationMode'){const mode=e.target.value;if(mode==='inherit'){delete o[year].compensationMode;delete o[year].salary;delete o[year].targetNet;}else{o[year].compensationMode=mode;delete o[year][mode==='target'?'salary':'targetNet'];}overrideTable();render();return;}
+ if(key==='compensationMode'){const mode=e.target.value;o[year].compensationMode=mode;overrideTable();$('overrides').querySelector('select[data-year="'+year+'"]').focus();render();return;}
  if(key==='skipDividends'){o[year][key]=e.target.checked;render();return;}
  if(e.target.value==='')delete o[year][key];else{let v=Number(e.target.value);if(!Number.isFinite(v))return;
  if(key==='targetNet'||key==='salary')v=Math.max(0,Math.min(20000,v));
  if(key==='payout')v=Math.max(0,Math.min(100,v));
  if(staffKeys.includes(key)){const [, ,min,max]=fields.find(f=>f[0]===key);v=Math.min(max,Math.max(min,v));if(key==='employees')v=Math.floor(v);}
- o[year][key]=key==='salary'?Math.max(0,v):v;if(key==='salary'||key==='targetNet'){o[year].compensationMode=key==='salary'?'gross':'target';const select=$('overrides').querySelector('select[data-year="'+year+'"]');if(select)select.value=o[year].compensationMode;}}render();
+ if(key==='salary'||key==='targetNet')o[year].compensationMode??='inherit';
+ o[year][key]=v;}render();
+
 }
 for(const id of ['overrides','staff-overrides']){
  $(id).addEventListener('input',updateOverride);
@@ -89,7 +188,7 @@ function renderStaff(){
  const metrics=[['Annual revenue',euro(staff.employeeRevenue)],['Annual employment costs',euro(staff.employeeCost)],['Additional pre-tax profit',euro(staff.employeeProfit)],['Break-even allocation',staff.breakEven===null?'Not available':staff.breakEven.toFixed(1)+'%']];
  $('staff-preview').innerHTML='<div class="staff-caption">Master scenario · full year</div>'+metrics.map(([label,value],i)=>'<div class="staff-metric '+(i===2?(staff.employeeProfit<0?'negative':'positive'):'')+'"><span>'+label+'</span><strong>'+value+'</strong></div>').join('')+'<p class="section-note">'+(s.employees===0?'No employees in the master scenario. Annual overrides can still introduce hires.':staff.breakEven===null||staff.breakEven>100?'Break-even is not achievable at the selected billing capacity.':staff.employeeProfit<0?'Employee costs exceed billable revenue at this allocation.':'Employee profit feeds into company pre-tax profit before corporate tax.')+'</p>';
 }
-let activeYear={income:null,wealth:null};
+let activeYear={income:null,wealth:null},selectedYear=null;
 function chart(id,series){
  const W=760,H=280,L=84,R=24,T=22,B=36,N=rows.length,plot=W-L-R,dx=plot/Math.max(1,N),x=i=>L+dx*(i+.5);
  const isIncome=id==='income',all=series.flatMap(a=>rows.map(a.fn)).concat(isIncome?rows.filter(r=>r.targetNetMonthly!==null).map(r=>r.targetNetMonthly):[]),min=Math.min(0,...all),max=Math.max(1,...all),y=v=>T+(H-T-B)*(max-v)/(max-min);
@@ -103,11 +202,33 @@ function chart(id,series){
  const main=isIncome?series[2]:series[0];
  rows.forEach((r,i)=>{if(i%Math.ceil(N/7)===0||i===N-1)out+='<text x="'+x(i)+'" y="'+(H-10)+'" text-anchor="middle" fill="#aab9c7" font-size="12">'+r.year+'</text>';out+='<circle cx="'+x(i)+'" cy="'+y(main.fn(r))+'" r="3" fill="'+main.color+'"/>';});
  out+='<line data-cursor x1="0" x2="0" y1="'+T+'" y2="'+(H-B)+'" stroke="#dbe7ef" stroke-dasharray="4 4" opacity=".65" pointer-events="none"/>';
- rows.forEach((r,i)=>{out+='<rect class="chart-hit" data-index="'+i+'" x="'+(L+dx*i)+'" y="'+T+'" width="'+dx+'" height="'+(H-T-B)+'" fill="transparent" tabindex="0" role="button" aria-label="'+r.year+' '+series.map(a=>a.name+' '+euro(a.fn(r))).join(', ')+'"/>';});
+ rows.forEach((r,i)=>{out+='<rect class="chart-hit" data-index="'+i+'" x="'+(L+dx*i)+'" y="'+T+'" width="'+dx+'" height="'+(H-T-B)+'" fill="transparent" tabindex="-1" role="button" aria-label="'+r.year+' '+series.map(a=>a.name+' '+euro(a.fn(r))).join(', ')+'"/>';});
  $(id).innerHTML=out+'</svg>';
- function select(i){const r=rows[i];if(!r)return;activeYear[id]=r.year;const cursor=$(id).querySelector('[data-cursor]');cursor.setAttribute('x1',x(i));cursor.setAttribute('x2',x(i));$(id+'-readout').innerHTML='<strong>'+r.year+'</strong> · '+series.map(a=>a.name+' <strong>'+euro(a.fn(r))+'</strong>').join(' &nbsp;·&nbsp; ');}
- $(id).querySelectorAll('.chart-hit').forEach(el=>{const i=Number(el.dataset.index);['pointerenter','click','focus'].forEach(event=>el.addEventListener(event,()=>select(i)));el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(i);}if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();$(id).querySelector('[data-index="'+Math.max(0,Math.min(N-1,i+(e.key==='ArrowRight'?1:-1)))+'"]').focus();}});});
+ const hits=[...$(id).querySelectorAll('.chart-hit')];
+ function select(i){
+   const r=rows[i];if(!r)return;
+   activeYear[id]=r.year;
+   hits.forEach((hit,j)=>{hit.setAttribute('tabindex',i===j?'0':'-1');});
+   const cursor=$(id).querySelector('[data-cursor]');
+   cursor.setAttribute('x1',x(i));cursor.setAttribute('x2',x(i));
+   const target=r.targetNetMonthly===null?'':' · Target <strong>'+euro(r.targetNetMonthly)+'</strong>';
+   $(id+'-readout').innerHTML='<strong>'+r.year+'</strong> · '+series.map(a=>a.name+' <strong>'+euro(a.fn(r))+'</strong>').join(' · ')+(isIncome?target:'');
+ }
+ hits.forEach((el,i)=>{
+   ['pointerenter','focus'].forEach(event=>el.addEventListener(event,()=>select(i)));
+   const choose=()=>{select(i);selectedYear=rows[i].year;renderSelectedYear();};
+   el.addEventListener('click',choose);
+   el.addEventListener('keydown',e=>{
+     if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();}
+     const offsets={ArrowRight:1,ArrowLeft:-1,Home:-N,End:N};
+     if(Object.hasOwn(offsets,e.key)){
+       e.preventDefault();
+       hits[Math.max(0,Math.min(N-1,i+offsets[e.key]))].focus();
+     }
+   });
+ });
  const selected=rows.findIndex(r=>r.year===activeYear[id]);select(selected<0?N-1:selected);
+
 }
 function renderCompensation(){
  const target=s.compensationMode==='target';$('target-legend').hidden=!rows.some(r=>r.targetNetMonthly!==null);
@@ -128,36 +249,217 @@ function renderYel(){
  const metric=(label,v)=>'<div class="staff-metric"><span>'+label+'</span><strong>'+euro(v)+'</strong></div>';
  $('yel-preview').innerHTML='<div class="staff-caption">Company-paid YEL</div>'+metric('First year annual expense',first)+metric('First year monthly equivalent',first/12)+(discount?metric('Annual expense after discount',standard)+metric('Total discount saving in projection',rows.reduce((sum,r)=>sum+standard-r.yel,0))+'<p class="section-note">'+s.yelDiscountMonths+' eligible months remaining from projection start.</p>':'')+'<p class="section-note">Based on confirmed work income, not salary.</p>';
 }
-function renderTaxPreview(){
- const progressive=s.salaryTaxMode==='progressive';
- $('progressive-fields').hidden=!progressive;$('flat-fields').hidden=progressive;
- const gross=s.compensationMode==='target'?rows[0].salary:s.salary*12,tax=salaryTaxEstimate(s,gross),net=gross-tax;
- $('tax-preview').innerHTML='<div class="staff-caption">Master salary · estimated</div><div class="staff-metric"><span>Effective annual tax</span><strong>'+(gross>0?(tax/gross*100).toFixed(1)+'%':'—')+'</strong></div><div class="staff-metric"><span>Net salary / month</span><strong>'+euro(net/12)+'</strong></div><div class="staff-metric"><span>Marginal tax on next €100</span><strong>'+((salaryTaxEstimate(s,gross+100)-tax)).toFixed(1)+'%</strong></div>';
+const taxProfile=()=>s.salaryTaxMode==='progressive'?'Helsinki progressive':'Manual flat rate';
+const taxYear=()=>s.salaryTaxMode==='progressive'?2027:'';
+const metric=(label,value)=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>';
+const yearList=years=>years.length?years.join(', '):'None';
+const belowReserve=r=>r.equity<s.reserve-1e-7;
+function renderSelectedYear(){
+ const row=rows.find(r=>r.year===selectedYear)??rows.at(-1),annual=o[row.year]??{};
+ selectedYear=row.year;
+ $('result-year').value=selectedYear;
+ $('progressive-fields').hidden=s.salaryTaxMode!=='progressive';
+ $('flat-fields').hidden=s.salaryTaxMode==='progressive';
+ const nextTax=salaryTaxEstimate(s,row.salary+100,row.dividend);
+ $('tax-preview').innerHTML='<div class="staff-caption">'+row.year+' projected owner salary</div><dl class="year-metrics">'
+   +metric('Annual tax and contributions',euro(row.salaryTax))
+   +metric('Effective annual tax',row.salary>0?row.salaryTaxRate.toFixed(1)+'%':'—')
+   +metric('Net salary per month',euro(row.netSalary/12))
+   +metric('Marginal tax on next €100, holding dividend fixed',(nextTax-row.salaryTax).toFixed(1)+'%')+'</dl>';
+ $('year-metrics').innerHTML=[
+   ['Gross salary per month',euro(row.grossMonthly)],['Net salary per month',euro(row.netSalary/12)],
+   ['Net dividends per year',euro(row.netDividend)],['Combined net monthly equivalent',euro(row.netMonthly)],
+   ['Personal taxes and contributions per year',euro(row.salaryTax+row.dividendTax)],['Corporate tax per year',euro(row.corporateTax)],
+   ['Closing company net assets',euro(row.equity)],['Company reserve target',euro(s.reserve)],
+   ...(row.targetNetMonthly===null?[]:[['Target net per month',euro(row.targetNetMonthly)],['Target shortfall per month',euro(row.targetShortfallMonthly)]])
+ ].map(([label,value])=>metric(label,value)).join('');
+ const reason=annual.skipDividends?'Skip dividends is set for this year':
+   (annual.payout??s.payout)===0?'Payout is set to 0%':row.dividendLimitReason;
+ $('dividend-constraint').textContent='Dividend limit for '+row.year+' · '+reason+'. Remaining preferential threshold '+euro(row.preferentialLimit)+'.';
 }
-function render(){rows=project(s,o).map(r=>({...r,netMonthly:r.net/12,grossMonthly:r.salary/12}));let last=rows.at(-1),first=rows[0];renderStaff();renderCompensation();renderTaxPreview();renderYel();$('cards').innerHTML=[['Monthly net income · '+last.year,last.net/12,'hero primary'],['Corporate net assets · '+last.year,last.equity,'hero'],['Starting net / month · '+first.year,first.net/12,''],['Net dividends / year · '+last.year,last.netDividend,''],['Cumulative personal net income',rows.reduce((a,r)=>a+r.net,0),'']] .map(([l,v,cls])=>'<div class="metric '+cls+'"><span>'+l+'</span><strong>'+euro(v)+'</strong></div>').join('');
+$('result-year').onchange=e=>{selectedYear=Number(e.target.value);renderSelectedYear();};
+
+function render(){
+ rows=project(s,o).map(r=>({...r,netMonthly:r.net/12,grossMonthly:r.salary/12}));
+ const last=rows.at(-1);
+ renderStaff();renderCompensation();renderYel();
+ $('result-year').innerHTML=rows.map(({year})=>'<option value="'+year+'">'+year+'</option>').join('');
+ renderSelectedYear();
+ $('cards').innerHTML=[
+   ['Net salary per month · '+last.year,last.netSalary/12,'hero primary'],
+   ['Net dividends per year · '+last.year,last.netDividend,'hero'],
+   ['Combined net monthly equivalent · '+last.year,last.netMonthly,''],
+   ['Closing company net assets · '+last.year,last.equity,''],
+   ['Cumulative personal net income',rows.reduce((sum,row)=>sum+row.net,0),'']
+ ].map(([label,value,cls])=>'<div class="metric '+cls+'"><span>'+label+'</span><strong>'+euro(value)+'</strong></div>').join('');
+ $('assumed-tax').textContent=s.salaryTaxMode==='progressive'?
+   'Personal tax · Helsinki 2027 assumptions throughout the projection.':
+   'Personal tax · Manual flat rate of '+s.salaryTax+'% throughout the projection.';
+ const discount=s.yelMode==='auto'&&s.newEntrepreneur&&s.yelDiscountMonths>0;
+ $('assumed-yel').textContent='YEL · Confirmed work income '+euro(s.yelIncome)+' per year. '+(s.yelMode==='auto'?
+   'Contribution rate '+s.yelRate+'%. '+(discount?s.yelDiscountMonths+' eligible discount months remaining.':'Standard contribution without a starter discount.'):
+   'Manual company-paid expense '+euro(s.yel)+' per year.');
+ const shortfalls=rows.filter(r=>r.targetShortfallMonthly>.01).map(r=>r.year);
+ const breaches=rows.filter(belowReserve).map(r=>r.year);
+ const negative=rows.filter(r=>r.equity<-.00001).map(r=>r.year);
+ $('warning').textContent=[
+   shortfalls.length?'Target shortfall in '+yearList(shortfalls)+'.':'',
+   breaches.length?'Below the net asset reserve in '+yearList(breaches)+'.':'',
+   negative.length?'Negative net assets in '+yearList(negative)+'. Salary payments may require financing.':''
+ ].filter(Boolean).join(' ');
  chart('income',[{name:'Salary',color:'#82aaff',fn:r=>r.netSalary/12},{name:'Dividends',color:'#55d9bd',fn:r=>r.netDividend/12},{name:'Total',color:'#ffca76',fn:r=>r.net/12}]);chart('wealth',[{name:'Net assets',color:'#55d9bd',fn:r=>r.equity},{name:'Profit',color:'#82aaff',fn:r=>r.after}]);
- $('warning').textContent=rows.some(r=>r.equity<0)?'Warning: negative projected equity. Salary payments may be infeasible without additional financing.':rows.some(r=>r.equity<s.reserve)?'Projected net assets fall below the chosen reserve in at least one year.':'';
- const hasStaff=rows.some(r=>r.employees>0);const staffCols=hasStaff?[['Employees','employees'],['Employee revenue','employeeRevenue'],['Employment costs','employeeCost'],['Employee profit','employeeProfit']]:[];const targetCols=rows.some(r=>r.targetNetMonthly!==null)?[['Target net / month','targetNetMonthly'],['Shortfall / month','targetShortfallMonthly']]:[];const cols=[['Year','year'],['Owner operating surplus','operating'],...staffCols,['Gross salary','salary'],['Gross salary / month','grossMonthly'],['YEL expense','yel'],['Owner cost incl. YEL','cost'],['Pre-tax profit','pre'],['Corporate tax','corporateTax'],['After-tax profit','after'],['8% threshold','limit'],['Gross dividend','dividend'],['Dividend tax','dividendTax'],['Net dividend','netDividend'],['Salary taxes & contributions','salaryTax'],['Effective salary tax (%)','salaryTaxRate'],['Net salary','netSalary'],['Total net / year','net'],['Average net / month','netMonthly'],...targetCols,['Closing assets','equity'],['Retained earnings','retained'],['Tax losses','losses']];const cls=k=>k==='netMonthly'?'net-col':k==='net'?'annual-col':'';$('results').innerHTML='<thead><tr><th rowspan="2" scope="col">Year</th><th colspan="'+(8+staffCols.length)+'" class="group-head" scope="colgroup">Company performance</th><th colspan="4" class="group-head" scope="colgroup">Dividends</th><th colspan="'+(5+targetCols.length)+'" class="group-head" scope="colgroup">Personal income</th><th colspan="3" class="group-head" scope="colgroup">Closing company position</th></tr><tr>'+cols.slice(1).map(c=>'<th scope="col" class="'+cls(c[1])+'">'+c[0]+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+cols.map(c=>'<td class="'+cls(c[1])+'">'+(c[1]==='year'||c[1]==='employees'?r[c[1]]:r[c[1]]===null||(c[1]==='targetShortfallMonthly'&&r.targetNetMonthly===null)?'—':c[1]==='salaryTaxRate'?(r.salary>0?r[c[1]].toFixed(1)+'%':'—'):euro(r[c[1]]))+'</td>').join('')+'</tr>').join('')+'</tbody>';}
-let undoOptimization=null;
-function clearOptimizationNotice(){undoOptimization=null;$('undo-opt').hidden=true;$('optimizer-status').textContent='';}
+
+ const hasStaff=rows.some(r=>r.employees>0);const staffCols=hasStaff?[['Employees','employees'],['Employee revenue','employeeRevenue'],['Employment costs','employeeCost'],['Employee profit','employeeProfit']]:[];const targetCols=rows.some(r=>r.targetNetMonthly!==null)?[['Target net / month','targetNetMonthly'],['Shortfall / month','targetShortfallMonthly']]:[];const cols=[['Year','year'],['Owner operating surplus','operating'],...staffCols,['Gross salary','salary'],['Gross salary / month','grossMonthly'],['YEL expense','yel'],['Owner cost incl. YEL','cost'],['Pre-tax profit','pre'],['Corporate tax','corporateTax'],['After-tax profit','after'],['8% threshold','limit'],['Gross dividend','dividend'],['Dividend tax','dividendTax'],['Net dividend','netDividend'],['Salary taxes & contributions','salaryTax'],['Effective salary tax (%)','salaryTaxRate'],['Net salary','netSalary'],['Total net / year','net'],['Average net / month','netMonthly'],...targetCols,['Closing net assets','equity'],['Retained earnings','retained'],['Tax losses','losses']];const cls=k=>k==='netMonthly'?'net-col':k==='net'?'annual-col':'';$('results').innerHTML='<thead><tr><th rowspan="2" scope="col">Year</th><th colspan="'+(8+staffCols.length)+'" class="group-head" scope="colgroup">Company performance</th><th colspan="4" class="group-head" scope="colgroup">Dividends</th><th colspan="'+(5+targetCols.length)+'" class="group-head" scope="colgroup">Personal income</th><th colspan="3" class="group-head" scope="colgroup">Closing company position</th></tr><tr>'+cols.slice(1).map(c=>'<th scope="col" class="'+cls(c[1])+'">'+c[0]+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr><th scope="row">'+r.year+'</th>'+cols.slice(1).map(c=>'<td class="'+cls(c[1])+'">'+(c[1]==='year'||c[1]==='employees'?r[c[1]]:r[c[1]]===null||(c[1]==='targetShortfallMonthly'&&r.targetNetMonthly===null)?'—':c[1]==='salaryTaxRate'?(r.salary>0?r[c[1]].toFixed(1)+'%':'—'):euro(r[c[1]]))+'</td>').join('')+'</tr>').join('')+'</tbody>';}
+let undoOptimization=null,proposal=null,scenarioRevision=0;
+function clearProposal(){
+ scenarioRevision++;
+ proposal=null;
+ $('optimizer-preview').hidden=true;
+ $('optimizer-preview').textContent='';
+ $('apply-opt').hidden=true;
+ $('optimizer-status').textContent='';
+}
+function clearOptimizationNotice(){
+ clearProposal();
+ undoOptimization=null;
+ $('undo-opt').hidden=true;
+}
+function showProposal(result){
+ const last=rows.at(-1),next=result.rows.at(-1),delta=result.total-result.before;
+ const signed=(delta>=0?'+':'−')+euro(Math.abs(delta));
+ const changes=result.rows.flatMap((row,i)=>{
+   const current=rows[i],old=o[row.year]??{},updated=result.overrides[row.year];
+   const notes=[];
+   if(current.targetNetMonthly!==null)notes.push('target becomes fixed gross');
+   if(Math.abs(row.salary-current.salary)>.001)notes.push('gross salary '+euro(current.salary/12)+' → '+euro(row.salary/12)+' / month');
+   if(!!old.skipDividends!==!!updated.skipDividends)notes.push(updated.skipDividends?'skip dividends':'dividends enabled');
+   const oldPayout=old.payout??s.payout;
+   if(oldPayout!==updated.payout)notes.push('payout '+oldPayout+'% → '+updated.payout+'%');
+   if(Math.abs(current.dividend-row.dividend)>.001)notes.push('gross dividend '+euro(current.dividend)+' → '+euro(row.dividend));
+   return notes.length?['<li>'+row.year+' · '+notes.join(' · ')+'</li>']:[];
+ });
+ const summary=[
+   ['Cumulative personal net income',euro(result.before)+' → '+euro(result.total)+' ('+signed+')'],
+   ['Closing company net assets',euro(last.equity)+' → '+euro(next.equity)],
+   ['Current years below reserve',yearList(rows.filter(belowReserve).map(r=>r.year))],
+   ['Proposed years below reserve',yearList(result.rows.filter(belowReserve).map(r=>r.year))]
+ ];
+ $('optimizer-preview').innerHTML='<dl class="plan-comparison">'+summary.map(([label,value])=>metric(label,value)).join('')+'</dl>'
+   +'<details><summary>Annual compensation and dividend changes ('+changes.length+' years)</summary><ul>'+changes.join('')+'</ul></details>';
+ $('optimizer-preview').hidden=false;
+ $('apply-opt').hidden=false;
+ $('optimizer-status').textContent='Proposal ready. The search compares estimated results across a bounded set of plans.';
+}
+$('allow-dividend-changes').onchange=clearProposal;
 $('maximize').onclick=()=>{
- if(rows.some(r=>r.targetNetMonthly!==null)&&!confirm('Replace target-income years with optimized fixed gross salaries and dividend payouts? You can undo this change.'))return;
- const button=$('maximize');button.disabled=true;$('optimizer-status').textContent='Searching salary and dividend combinations…';
- // Yield once so the busy state can paint; calculation stays local.
- setTimeout(()=>{try{
- const result=maximizePersonal(s,o);
- if(!result.ok){$('optimizer-status').textContent=result.reason;return;}
- if(result.unchanged){$('optimizer-status').textContent='No better feasible plan found by the search. Existing compensation settings retained.';return;}
- undoOptimization=JSON.parse(JSON.stringify(o));o=result.overrides;overrideTable();render();
- $('undo-opt').hidden=false;
- const delta=result.total-result.before;
- $('optimizer-status').textContent='Estimated cumulative personal net income: '+euro(result.total)+' ('+(delta>=0?'+':'')+euro(delta)+' versus previous scenario). Annual salary and dividend payout overrides updated. Best feasible plan found; not a guaranteed global optimum.';
- }catch(error){$('optimizer-status').textContent='Optimization failed: '+error.message;}finally{button.disabled=false;}},30);
+ clearProposal();
+ const revision=scenarioRevision,button=$('maximize');
+ const options={allowDividendChanges:$('allow-dividend-changes').checked};
+ button.disabled=true;
+ $('optimizer-status').textContent='Searching salary and dividend combinations…';
+ setTimeout(()=>{
+   try{
+     if(revision!==scenarioRevision)return;
+     const result=maximizePersonal(s,o,options);
+     if(!result.ok){$('optimizer-status').textContent=result.reason;return;}
+     if(result.unchanged){$('optimizer-status').textContent='The search found no improvement over the current feasible plan.';return;}
+     proposal=result;
+     showProposal(result);
+   }catch(error){$('optimizer-status').textContent='Optimization failed. '+error.message;}
+   finally{button.disabled=false;}
+ },30);
 };
-$('undo-opt').onclick=()=>{if(!undoOptimization)return;o=undoOptimization;clearOptimizationNotice();overrideTable();render();};
-$('controls').addEventListener('input',clearOptimizationNotice);
-$('overrides').addEventListener('input',clearOptimizationNotice);
-$('staff-overrides').addEventListener('input',clearOptimizationNotice);
-$('reset').onclick=()=>{clearOptimizationNotice();s={...defaults};o={};controls();overrideTable();render();};$('clear').onclick=()=>{clearOptimizationNotice();o={};overrideTable();render();};$('csv').onclick=()=>{let keys=Object.keys(rows[0]).filter(k=>k!=='netMonthly');keys.splice(keys.indexOf('net')+1,0,'netMonthly');let csv=[keys.join(','),...rows.map(r=>keys.map(k=>r[k]===null?'':r[k].toFixed(2)).join(','))].join('\n');let url=URL.createObjectURL(new Blob([csv],{type:'text/csv'})),a=document.createElement('a');a.href=url;a.download='one-man-oy.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};controls();overrideTable();render();
+$('apply-opt').onclick=()=>{
+ if(!proposal)return;
+ undoOptimization=structuredClone(o);
+ o=proposal.overrides;
+ clearProposal();
+ overrideTable();render();
+ $('optimizer-status').textContent='Compensation plan applied.';
+ $('undo-opt').hidden=false;
+ $('undo-opt').focus();
+};
+$('undo-opt').onclick=()=>{
+ if(!undoOptimization)return;
+ o=undoOptimization;
+ clearOptimizationNotice();overrideTable();render();
+ $('optimizer-status').textContent='Previous compensation plan restored.';
+ $('maximize').focus();
+};
+for(const id of ['controls','overrides','staff-overrides'])$(id).addEventListener('input',clearOptimizationNotice);
+
+const scenarioKey='one-man-oy-scenario-v1';
+const snapshot=()=>({version:1,assumptions:s,overrides:o});
+const bounded=(value,min,max,fallback)=>Number.isFinite(value)?Math.min(max,Math.max(min,value)):fallback;
+function readScenario(){
+ const saved=JSON.parse(localStorage.getItem(scenarioKey));
+ if(saved?.version!==1||!saved.assumptions||!saved.overrides)return null;
+ const data=saved.assumptions,assumptions={...defaults,openingLosses:{}},overrides={};
+ for(const [key,,min,max] of fields)assumptions[key]=bounded(data[key],min,max,defaults[key]);
+ for(const key of ['start','years','yelDiscountMonths'])assumptions[key]=Math.round(assumptions[key]);
+ assumptions.employees=Math.floor(assumptions.employees);
+ assumptions.openingShareValue=bounded(data.openingShareValue,0,20000000,null);
+ for(const [year,amount] of Object.entries(data.openingLosses??{})){
+   if(/^\d{1,4}$/.test(year)&&Number(year)>0&&Number.isFinite(amount)&&amount>0)assumptions.openingLosses[Number(year)]=Math.min(100000000,amount);
+ }
+ assumptions.compensationMode=data.compensationMode==='target'?'target':'gross';
+ assumptions.salaryTaxMode=data.salaryTaxMode==='flat'?'flat':'progressive';
+ assumptions.yelMode=data.yelMode==='manual'?'manual':'auto';
+ assumptions.newEntrepreneur=data.newEntrepreneur===true;
+ for(const [year,entry] of Object.entries(saved.overrides)){
+   if(!/^\d{4}$/.test(year)||!entry||typeof entry!=='object')continue;
+   const annual={};
+   if(['inherit','gross','target'].includes(entry.compensationMode))annual.compensationMode=entry.compensationMode;
+   if(typeof entry.skipDividends==='boolean')annual.skipDividends=entry.skipDividends;
+   for(const [key,,min,max] of fields){
+     if(!['profit','salary','targetNet','payout',...staffKeys].includes(key)||!Number.isFinite(entry[key]))continue;
+     annual[key]=key==='profit'?entry[key]:bounded(entry[key],min,max,defaults[key]);
+   }
+   overrides[Number(year)]=annual;
+ }
+ return {assumptions,overrides};
+}
+function syncSavedState(){
+ try{$('load-scenario').disabled=!readScenario();}
+ catch{$('load-scenario').disabled=true;}
+}
+$('save-scenario').onclick=()=>{
+ try{
+   localStorage.setItem(scenarioKey,JSON.stringify(snapshot()));
+   syncSavedState();$('save-status').textContent='Scenario saved on this device.';
+ }catch{$('save-status').textContent='This browser could not save the scenario. Export a copy as CSV.';}
+};
+$('load-scenario').onclick=()=>{
+ try{
+   const saved=readScenario();if(!saved)return;
+   s=saved.assumptions;o=saved.overrides;selectedYear=null;activeYear={income:null,wealth:null};
+   clearOptimizationNotice();controls();overrideTable();render();
+   $('save-status').textContent='Saved scenario restored.';
+ }catch{$('save-status').textContent='This browser could not restore the scenario.';}
+};
+$('reset').onclick=()=>{
+ clearOptimizationNotice();s={...defaults,openingLosses:{}};o={};selectedYear=null;activeYear={income:null,wealth:null};
+ controls();overrideTable();render();$('save-status').textContent='Scenario reset to defaults.';
+};
+$('clear').onclick=()=>{clearOptimizationNotice();o={};overrideTable();render();};
+
+function csvCell(value){
+ const str=String(value??'');
+ return /[",\r\n]/.test(str)?'"'+str.replaceAll('"','""')+'"':str;
+}
+$('csv').onclick=()=>{
+ const keys=Object.keys(rows[0]).filter(key=>key!=='netMonthly');
+ keys.splice(keys.indexOf('net')+1,0,'netMonthly');
+ const headings=[...keys,'personalTaxProfile','personalTaxYear','scenarioAssumptions','annualOverrides'];
+ const csv=[headings.join(','),...rows.map((row,index)=>{
+   const values=keys.map(key=>typeof row[key]==='number'&&key!=='year'?row[key].toFixed(2):row[key]);
+   return [...values,taxProfile(),taxYear(),index===0?JSON.stringify(s):'',JSON.stringify(o[row.year]??{})].map(csvCell).join(',');
+ })].join('\r\n');
+ const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ const link=document.createElement('a');
+ link.href=url;link.download='one-man-oy.csv';link.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+controls();overrideTable();render();syncSavedState();
 const narrow=matchMedia('(max-width:850px)');const syncLayout=()=>{$('assumptions').open=!narrow.matches;};syncLayout();narrow.addEventListener('change',syncLayout);$('assumptions').querySelector('summary').addEventListener('click',e=>{if(!narrow.matches)e.preventDefault();});
 </script></body></html>

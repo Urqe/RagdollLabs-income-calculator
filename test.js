@@ -74,4 +74,42 @@ assert.equal(yelExpense({...yelAuto,yelIncome:60000},2027),11419.2);
 assert.equal(project(yelAuto)[0].pre,92387.2);
 assert.equal(project(yelAuto)[4].yel,9760);
 assert.ok(maximizePersonal({...yelAuto,years:2}).ok);
+// The first reachable target is on a narrow peak before a later crossing.
+const narrowPeak={
+ ...s,years:1,profit:36752,employer:11,opening:455118,retained:73104,reserve:396452,
+ payout:55,otherCapital:29226,yelIncome:30918,salaryTaxMode:'progressive',
+ compensationMode:'target',targetNet:5043.12
+};
+const firstHit=project(narrowPeak)[0];
+assert.ok(firstHit.salary/12<=4571.85+1e-8);
+assert.ok(firstHit.net/12>=narrowPeak.targetNet);
+assert.ok(firstHit.equity>=narrowPeak.reserve);
+const previousCent=project({...narrowPeak,compensationMode:'gross',salary:firstHit.salary/12-.01})[0];
+assert.ok(previousCent.net/12<narrowPeak.targetNet);
+const unreachable=project({...crowd,targetNet:20000})[0];
+assert.ok(unreachable.targetShortfallMonthly>0);
+for(const salary of [0,unreachable.salary/12-.01,unreachable.salary/12+.01,6666.66]){
+ const alternative=project({...crowd,compensationMode:'gross',salary})[0];
+ assert.ok(unreachable.net>=alternative.net-1e-7);
+}
+
+const skipSettings={...s,years:1,profit:0,salaryTax:65,opening:100000,retained:100000};
+const skipOverride={2027:{skipDividends:true}};
+assert.equal(maximizePersonal(skipSettings,skipOverride).rows[0].dividend,0);
+assert.ok(maximizePersonal(skipSettings,skipOverride,{allowDividendChanges:true}).rows[0].dividend>0);
+assert.equal(project(targetSettings,{2027:{compensationMode:'inherit',salary:1000,targetNet:2500}})[0].targetNetMonthly,2500);
+assert.equal(project({...s,opening:3000000,retained:3000000,otherPreferentialDividends:100000})[0].dividend,50000);
+const shareValueRows=project({...s,opening:100000,retained:100000,openingShareValue:50000});
+assert.equal(shareValueRows[0].dividend,4000);
+assert.equal(shareValueRows[1].limit,shareValueRows[0].equity*.08);
+assert.equal(project({...s,opening:100000,retained:100000,openingShareValue:0})[0].dividend,0);
+
+// A loss is deductible through the last eligible year and is consumed oldest first.
+const eligible=project({...s,start:2035,openingLosses:{2024:200000,2025:150000,2026:50000}});
+assert.equal(eligible[0].corporateTax,0);
+assert.equal(eligible[0].losses,100000);
+assert.equal(eligible[1].corporateTax,9000);
+assert.equal(project({...s,start:2051,years:2,profit:0,openingLosses:{2026:1000}})[0].losses,1000);
+const expiredNew=project({...s,start:2051,years:2,profit:0,openingLosses:{2026:1000}})[1];
+assert.equal(expiredNew.losses,0);
 console.log('All model checks passed');
