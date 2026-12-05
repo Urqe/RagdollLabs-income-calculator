@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {project,employeeEconomics,maximizePersonal,salaryTaxEstimate,yelExpense,personalTaxYear,projectCashFlow}=require('./model');
+const {project,employeeEconomics,maximizePersonal,salaryTaxEstimate,yelExpense,personalTaxYear,projectCashFlow,dividendEarningsShortfalls}=require('./model');
 const s={start:2027,years:2,profit:100000,salary:0,salaryTax:30,employer:0,yel:0,opening:0,retained:0,reserve:0,payout:100,taxNow:20,taxLater:18,otherCapital:0};
 const r=project(s);
 assert.equal(r[0].dividend,0);assert.equal(r[0].equity,82000);
@@ -160,4 +160,16 @@ const staffedCashSettings={...s,years:1,profit:120000,salary:5000,employer:2,yel
 const staffedAnnual=project(staffedCashSettings);
 const staffedCash=projectCashFlow(staffedCashSettings,staffedAnnual);
 assert.ok(Math.abs(staffedCash.closingCash-staffedAnnual[0].after)<1e-8);
+const marchTax={...s,years:1,profit:6666.67,opening:15000,retained:15000,
+ openingCash:0,dividendMonth:3};
+const monthlyTax=projectCashFlow(marchTax);
+const twoPayments=projectCashFlow({...marchTax,corporateTaxSchedule:'two-instalments'});
+assert.equal(monthlyTax.months[2].closingCash.toFixed(2),'166.67');
+assert.equal(twoPayments.months[2].closingCash.toFixed(2),'-133.33');
+assert.deepEqual(twoPayments.months.filter(month=>month.tax>0).map(month=>month.month),[3,9]);
+assert.equal(monthlyTax.closingCash.toFixed(2),twoPayments.closingCash.toFixed(2));
+const lossAtPayout={...s,years:1,profit:-100000,opening:500000,retained:10000,dividendMonth:12};
+assert.deepEqual(dividendEarningsShortfalls(lossAtPayout),[{year:2027,month:12,shortfall:10000}]);
+assert.deepEqual(dividendEarningsShortfalls(lossAtPayout,project(lossAtPayout,{2027:{skipDividends:true}})),[]);
+assert.throws(()=>project(s,{2027:{profit:1.7e308},2028:{profit:1.7e308}}),/supported numeric range/);
 console.log('All model checks passed');

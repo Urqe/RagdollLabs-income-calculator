@@ -108,7 +108,7 @@ function yearStep(s,year,o,state){
  const yel=yelExpense(s,year),cost=grossMonthly*annualSalaryFactor(s)+yel,staff=employeeEconomics(s,o);
  const pre=operating+staff.employeeProfit-cost;
  const {taxable,losses,remaining}=applyLosses(state[lossBalances],year,pre);
- const corporateTax=taxable*(year>=2027?s.taxLater:s.taxNow)/100,after=pre-corporateTax;
+ const corporateTax=taxable*((year>=2027?s.taxLater:s.taxNow)/100),after=pre-corporateTax;
  const {limit,preferentialLimit,cap,reason}=dividendBounds(s,year,state);
  const lossAdjustedReserve=equity+Math.min(0,after)-s.reserve;
  const dividend=Math.max(0,Math.min(cap,lossAdjustedReserve))*payoutFraction(s,o);
@@ -209,7 +209,16 @@ function targetCompensation(s,year,o,state){
 }
 function project(s,overrides={}){
  let state=openingState(s),rows=[];
- for(let i=0;i<s.years;i++){const year=s.start+i;const o=overrides[year]||{},master=s.compensationMode??'gross';const mode=o.compensationMode==='inherit'?master:o.compensationMode??(o.salary!==undefined?'gross':master);state=mode==='target'?targetCompensation(s,year,o,state):{...yearStep(s,year,o,state),targetNetMonthly:null,targetShortfallMonthly:0};rows.push(state);}
+ for(let i=0;i<s.years;i++){
+   const year=s.start+i,o=overrides[year]||{},master=s.compensationMode??'gross';
+   const mode=o.compensationMode==='inherit'?master:o.compensationMode??(o.salary!==undefined?'gross':master);
+   state=mode==='target'?targetCompensation(s,year,o,state):
+     {...yearStep(s,year,o,state),targetNetMonthly:null,targetShortfallMonthly:0};
+   if(![state.pre,state.corporateTax,state.net,state.retained,state.equity].every(Number.isFinite)){
+     throw new RangeError('The '+year+' projection exceeds the supported numeric range.');
+   }
+   rows.push(state);
+ }
  return rows;
 }
 // Bounded deterministic beam search. Preserve a range of retained capital and
@@ -256,7 +265,7 @@ function maximizePersonal(s,overrides={},options={}){
        }
      }
    }
-   if(!states.length)return {ok:false,reason:'No solvent compensation plan found with the current operating assumptions and reserve.'};
+   if(!states.length)return {ok:false,reason:'The search found no compensation plan that meets the net-asset checks.'};
    if(!remaining){best=states.reduce((a,b)=>b.total>a.total?b:a);break;}
    // Retain best net income in each equity/loss bucket, then sample the frontier.
    let lo=Infinity,hi=-Infinity;for(const st of states){lo=Math.min(lo,st.equity);hi=Math.max(hi,st.equity);}
@@ -287,13 +296,18 @@ function projectCashFlow(s,rows=project(s)){
  const months=[];
  for(const row of rows){
    const opening=balance;
-   const recurring=(row.operating+row.employeeProfit-row.cost-row.corporateTax)/12;
+   const recurringBeforeTax=(row.operating+row.employeeProfit-row.cost)/12;
+   const twoInstalments=s.corporateTaxSchedule==='two-instalments';
+   const instalment=row.corporateTax/2;
    for(let month=1;month<=12;month++){
      const dividend=month===dividendMonth?row.dividend:0;
-     const cash=opening+month*recurring-(month>=dividendMonth?row.dividend:0);
+     const tax=twoInstalments?(month===3||month===9?instalment:0):row.corporateTax/12;
+     const taxToDate=twoInstalments?instalment*(Number(month>=3)+Number(month>=9)):month*tax;
+     const recurring=recurringBeforeTax-tax;
+     const cash=opening+month*recurringBeforeTax-taxToDate-(month>=dividendMonth?row.dividend:0);
      // Keep floating point residue from flagging a zero balance as a shortfall.
      balance=Math.abs(cash)<1e-8?0:cash;
-     const record={year:row.year,month,recurring,dividend,closingCash:balance};
+     const record={year:row.year,month,recurring,tax,dividend,closingCash:balance};
      if(lowest===null||balance<lowest.closingCash)lowest=record;
      if(balance<0)shortfalls++;
      months.push(record);
@@ -302,7 +316,18 @@ function projectCashFlow(s,rows=project(s)){
  return {months,lowest,closingCash:balance,shortfalls};
 }
 
-const calculator={project,projectCashFlow,employeeEconomics,maximizePersonal,salaryTaxEstimate,personalTaxYear,yelExpense};
+// Use the same month-end convention as the cash estimate. Reduce opening
+// earnings by projected losses through the payment month, without crediting profits.
+function dividendEarningsShortfalls(s,rows=project(s)){
+ const month=s.dividendMonth??6;
+ return rows.flatMap(row=>{
+   const openingEarnings=row.retained-row.after+row.dividend;
+   const available=Math.max(0,openingEarnings+Math.min(0,row.after)*month/12);
+   return row.dividend>available+1e-7?[{year:row.year,month,shortfall:row.dividend-available}]:[];
+ });
+}
+
+const calculator={project,projectCashFlow,dividendEarningsShortfalls,employeeEconomics,maximizePersonal,salaryTaxEstimate,personalTaxYear,yelExpense};
 if(typeof module!=='undefined')module.exports=calculator;
 else Object.assign(root,calculator);
 })(typeof globalThis!=='undefined'?globalThis:this);
