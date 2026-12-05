@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {project,employeeEconomics,maximizePersonal}=require('./model');
+const {project,employeeEconomics,maximizePersonal,salaryTaxEstimate}=require('./model');
 const s={start:2027,years:2,profit:100000,salary:0,salaryTax:30,employer:0,yel:0,opening:0,retained:0,reserve:0,payout:100,taxNow:20,taxLater:18,otherCapital:0};
 const r=project(s);
 assert.equal(r[0].dividend,0);assert.equal(r[0].equity,82000);
@@ -33,4 +33,14 @@ assert.equal(opt.overrides[2028].profit,70000);assert.equal(opt.overrides[2028].
 assert.ok(Math.abs(opt.total-opt.rows.reduce((a,r)=>a+r.net,0))<0.01);
 assert.equal(project({...s,opening:100000,retained:100000},{2027:{payout:50}})[0].dividend,4000);
 assert.equal(maximizePersonal({...s,profit:-100000}).ok,false);
+const progressive={...s,salaryTaxMode:'progressive',yelIncome:40000,churchTax:0};
+assert.equal(salaryTaxEstimate(s,60000),18000);
+assert.ok(salaryTaxEstimate(progressive,120000)/120000>salaryTaxEstimate(progressive,60000)/60000);
+assert.ok(salaryTaxEstimate(progressive,60000)>0);
+assert.ok(salaryTaxEstimate(progressive,0)>0);
+assert.ok(salaryTaxEstimate({...progressive,churchTax:1},60000)>salaryTaxEstimate(progressive,60000));
+const progressiveOpt=maximizePersonal({...progressive,years:4,reserve:20000,salary:5000,yel:10000});
+assert.equal(progressiveOpt.ok,true);
+assert.ok(progressiveOpt.total>=progressiveOpt.before-.01);
+assert.ok(progressiveOpt.rows.every(r=>r.equity>=20000-.01));
 console.log('All model checks passed');
