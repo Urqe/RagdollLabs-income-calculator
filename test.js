@@ -60,4 +60,7 @@ const pt=project({...progressive,compensationMode:'target',targetNet:4000,profit
 assert.ok(pt.every(x=>Math.abs(x.net/12-4000)<.01));
 const ot=maximizePersonal({...targetSettings,years:3});
 assert.ok(ot.ok);if(!ot.unchanged)assert.ok(ot.rows.every(x=>x.targetNetMonthly===null));
+const crowd={...s,years:1,opening:100000,retained:100000,reserve:20000,profit:0,compensationMode:'target',targetNet:4800};
+const cr=project(crowd)[0];assert.ok(Math.abs(cr.net/12-4800)<.01);assert.ok(cr.dividend>0);assert.ok(cr.equity>=20000-.01);
+const peak=project({...crowd,targetNet:6000})[0];assert.ok(peak.net/12>4800);assert.ok(peak.targetShortfallMonthly>0);assert.ok(peak.dividend>0);
 console.log('All model checks passed');
