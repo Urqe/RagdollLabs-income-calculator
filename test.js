@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {project,employeeEconomics}=require('./model');
+const {project,employeeEconomics,maximizePersonal}=require('./model');
 const s={start:2027,years:2,profit:100000,salary:0,salaryTax:30,employer:0,yel:0,opening:0,retained:0,reserve:0,payout:100,taxNow:20,taxLater:18,otherCapital:0};
 const r=project(s);
 assert.equal(r[0].dividend,0);assert.equal(r[0].equity,82000);
@@ -24,4 +24,13 @@ assert.equal(project({...s,...staff},{2027:{employeeAllocation:0}})[0].employeeP
 assert.equal(project({...s,...staff},{2027:{employeeSalary:5000,employeeRate:100,employeeAllocation:100,employees:1}})[0].employeeProfit,88000);
 assert.equal(project({...s,employees:0})[0].after,r[0].after);
 assert.equal(project({...s,employees:0},{2028:{employees:1}})[1].employeeProfit,40600);
+const optSettings={...s,years:3,salary:1000,employer:2,reserve:20000};
+const optOverrides={2028:{profit:70000,employees:1,skipDividends:true}};
+const opt=maximizePersonal(optSettings,optOverrides);
+assert.equal(opt.ok,true);assert.ok(opt.total>=opt.before-0.01);
+assert.ok(opt.rows.every(row=>row.equity>=20000-0.01));
+assert.equal(opt.overrides[2028].profit,70000);assert.equal(opt.overrides[2028].employees,1);
+assert.ok(Math.abs(opt.total-opt.rows.reduce((a,r)=>a+r.net,0))<0.01);
+assert.equal(project({...s,opening:100000,retained:100000},{2027:{payout:50}})[0].dividend,4000);
+assert.equal(maximizePersonal({...s,profit:-100000}).ok,false);
 console.log('All model checks passed');
