@@ -26,11 +26,17 @@ function salaryTaxEstimate(s,gross,dividend=0){
  const yle=Math.min(160,Math.max(0,Math.max(earned+Math.max(0,s.otherCapital??0)+dividend*.25,yelIncome)-15150)*.025);
  return Math.max(0,state+municipal+church+health-credit)+daily+yle;
 }
+// Calendar-year model; remaining discount months are measured from projection start.
+function yelExpense(s,year){
+ if(s.yelMode!=='auto')return Math.max(0,s.yel??0);
+ const months=s.newEntrepreneur?Math.max(0,Math.min(12,(s.yelDiscountMonths??48)-12*(year-s.start))):0;
+ return Math.round(Math.max(0,s.yelIncome??40000)*Math.max(0,s.yelRate??24.4)/100*(1-.22*months/12)*100)/100;
+}
 function yearStep(s,year,o,state){
  let {equity,retained,losses}=state;
  const capitalTax=x=>Math.max(0,Math.min(x,30000))*.30+Math.max(0,x-30000)*.34;
  const operating=o.profit??s.profit,salary=(o.salary??s.salary)*12;
- const cost=salary*(1+s.employer/100)+s.yel,staff=employeeEconomics(s,o);
+ const yel=yelExpense(s,year),cost=salary*(1+s.employer/100)+yel,staff=employeeEconomics(s,o);
  const pre=operating+staff.employeeProfit-cost,taxable=Math.max(0,pre-losses);
  losses=Math.max(0,losses-pre);
  const corporateTax=taxable*(year>=2027?s.taxLater:s.taxNow)/100,after=pre-corporateTax;
@@ -38,7 +44,7 @@ function yearStep(s,year,o,state){
  const dividend=Math.max(0,Math.min(limit,150000,retained,equity-s.reserve,equity+Math.min(0,after)-s.reserve))*(o.skipDividends?0:Math.max(0,Math.min(100,o.payout??s.payout)))/100;
  const dividendTax=capitalTax(s.otherCapital+dividend*.25)-capitalTax(s.otherCapital),salaryTax=salaryTaxEstimate(s,salary,dividend),netSalary=salary-salaryTax;
  equity+=after-dividend;retained+=after-dividend;
- return {year,operating,employees:staff.employees,employeeRevenue:staff.employeeRevenue,employeeCost:staff.employeeCost,employeeProfit:staff.employeeProfit,salary,cost,pre,corporateTax,after,limit,dividend,dividendTax,netDividend:dividend-dividendTax,salaryTax,salaryTaxRate:salary>0?salaryTax/salary*100:0,netSalary,net:netSalary+dividend-dividendTax,equity,retained,losses};
+ return {year,operating,employees:staff.employees,employeeRevenue:staff.employeeRevenue,employeeCost:staff.employeeCost,employeeProfit:staff.employeeProfit,salary,yel,cost,pre,corporateTax,after,limit,dividend,dividendTax,netDividend:dividend-dividendTax,salaryTax,salaryTaxRate:salary>0?salaryTax/salary*100:0,netSalary,net:netSalary+dividend-dividendTax,equity,retained,losses};
 }
 function targetCompensation(s,year,o,state){
  const target=Math.max(0,o.targetNet??s.targetNet??5000)*12;
@@ -147,5 +153,5 @@ function maximizePersonal(s,overrides={}){
  if(feasible(baseline)&&before>=total-eps)return {ok:true,unchanged:true,overrides,rows:baseline,before,total:before};
  return {ok:true,overrides:optimized,rows:output,before,total};
 }
-if(typeof module!=='undefined')module.exports={project,employeeEconomics,maximizePersonal,salaryTaxEstimate};else {root.project=project;root.employeeEconomics=employeeEconomics;root.maximizePersonal=maximizePersonal;root.salaryTaxEstimate=salaryTaxEstimate;}
+if(typeof module!=='undefined')module.exports={project,employeeEconomics,maximizePersonal,salaryTaxEstimate,yelExpense};else {root.project=project;root.employeeEconomics=employeeEconomics;root.maximizePersonal=maximizePersonal;root.salaryTaxEstimate=salaryTaxEstimate;root.yelExpense=yelExpense;}
 })(typeof globalThis!=='undefined'?globalThis:this);
