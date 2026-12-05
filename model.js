@@ -40,9 +40,23 @@ function yearStep(s,year,o,state){
  equity+=after-dividend;retained+=after-dividend;
  return {year,operating,employees:staff.employees,employeeRevenue:staff.employeeRevenue,employeeCost:staff.employeeCost,employeeProfit:staff.employeeProfit,salary,cost,pre,corporateTax,after,limit,dividend,dividendTax,netDividend:dividend-dividendTax,salaryTax,salaryTaxRate:salary>0?salaryTax/salary*100:0,netSalary,net:netSalary+dividend-dividendTax,equity,retained,losses};
 }
+function targetCompensation(s,year,o,state){
+ const target=Math.max(0,o.targetNet??s.targetNet??5000)*12;
+ const evaluate=salary=>yearStep(s,year,{...o,salary},state);
+ const zero=evaluate(0),floor=Math.max(0,Math.min(s.reserve,zero.equity));
+ let result=zero;
+ if(zero.equity>=floor-1e-7&&zero.net<target){
+   let lo=0,hi=2000000;
+   while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(evaluate(mid/100).equity>=floor-1e-7)lo=mid;else hi=mid-1;}
+   const max=lo,highest=evaluate(max/100);
+   if(highest.net<target)result=highest;
+   else{lo=0;hi=max;while(lo<hi){const mid=Math.floor((lo+hi)/2);if(evaluate(mid/100).net>=target)hi=mid;else lo=mid+1;}result=evaluate(lo/100);}
+ }
+ return {...result,targetNetMonthly:target/12,targetShortfallMonthly:Math.max(0,(target-result.net)/12)};
+}
 function project(s,overrides={}){
  let state={equity:s.opening,retained:s.retained,losses:0},rows=[];
- for(let i=0;i<s.years;i++){const year=s.start+i;state=yearStep(s,year,overrides[year]||{},state);rows.push(state);}
+ for(let i=0;i<s.years;i++){const year=s.start+i;const o=overrides[year]||{},mode=o.compensationMode??(o.salary!==undefined?'gross':s.compensationMode??'gross');state=mode==='target'?targetCompensation(s,year,o,state):{...yearStep(s,year,o,state),targetNetMonthly:null,targetShortfallMonthly:0};rows.push(state);}
  return rows;
 }
 // Bounded deterministic beam search. Preserve a range of retained capital and
@@ -102,7 +116,7 @@ function maximizePersonal(s,overrides={}){
    for(const st of [states.reduce((a,b)=>b.equity>a.equity?b:a),states.reduce((a,b)=>b.total>a.total?b:a)])if(!beam.includes(st))beam.push(st);
  }
  const optimized=Object.fromEntries(Object.entries(overrides).map(([k,v])=>[k,{...v}]));
- for(const p of best.plan)optimized[p.year]={...optimized[p.year],salary:p.salary,payout:p.payout,skipDividends:p.payout===0};
+ for(const p of best.plan)optimized[p.year]={...optimized[p.year],compensationMode:'gross',salary:p.salary,payout:p.payout,skipDividends:p.payout===0};
  const output=project(s,optimized),total=sum(output),before=sum(baseline);
  if(!feasible(output))return {ok:false,reason:'The candidate did not pass the reserve and equity checks.'};
  if(feasible(baseline)&&before>=total-eps)return {ok:true,unchanged:true,overrides,rows:baseline,before,total:before};
