@@ -10,24 +10,83 @@ function employeeEconomics(s,o={}){
  const employeeRevenue=employees*unitRevenue, employeeCost=employees*unitCost;
  return {employees,employeeRevenue,employeeCost,employeeProfit:employeeRevenue-employeeCost,unitRevenue,unitCost,breakEven:capacity>0?unitCost/capacity*100:null};
 }
-function project(s, overrides={}){
- let equity=s.opening, retained=s.retained, losses=0, rows=[];
+function yearStep(s,year,o,state){
+ let {equity,retained,losses}=state;
  const capitalTax=x=>Math.max(0,Math.min(x,30000))*.30+Math.max(0,x-30000)*.34;
- for(let i=0;i<s.years;i++){
- const year=s.start+i, o=overrides[year]||{}, operating=o.profit??s.profit, salary=(o.salary??s.salary)*12;
- const cost=salary*(1+s.employer/100)+s.yel;
- const staff=employeeEconomics(s,o);
- const pre=operating+staff.employeeProfit-cost, taxable=Math.max(0,pre-losses);
+ const operating=o.profit??s.profit,salary=(o.salary??s.salary)*12;
+ const cost=salary*(1+s.employer/100)+s.yel,staff=employeeEconomics(s,o);
+ const pre=operating+staff.employeeProfit-cost,taxable=Math.max(0,pre-losses);
  losses=Math.max(0,losses-pre);
- const corporateTax=taxable*(year>=2027?s.taxLater:s.taxNow)/100, after=pre-corporateTax;
+ const corporateTax=taxable*(year>=2027?s.taxLater:s.taxNow)/100,after=pre-corporateTax;
  const limit=Math.max(0,equity)*.08;
- const dividend=Math.max(0,Math.min(limit,150000,retained,equity-s.reserve,equity+Math.min(0,after)-s.reserve))*(o.skipDividends?0:s.payout)/100;
- const dividendTax=capitalTax(s.otherCapital+dividend*.25)-capitalTax(s.otherCapital);
- const netSalary=salary*(1-s.salaryTax/100);
- equity+=after-dividend; retained+=after-dividend;
- rows.push({year,operating,employees:staff.employees,employeeRevenue:staff.employeeRevenue,employeeCost:staff.employeeCost,employeeProfit:staff.employeeProfit,salary,cost,pre,corporateTax,after,limit,dividend,dividendTax,netDividend:dividend-dividendTax,netSalary,net:netSalary+dividend-dividendTax,equity,retained,losses});
- }
+ const dividend=Math.max(0,Math.min(limit,150000,retained,equity-s.reserve,equity+Math.min(0,after)-s.reserve))*(o.skipDividends?0:Math.max(0,Math.min(100,o.payout??s.payout)))/100;
+ const dividendTax=capitalTax(s.otherCapital+dividend*.25)-capitalTax(s.otherCapital),netSalary=salary*(1-s.salaryTax/100);
+ equity+=after-dividend;retained+=after-dividend;
+ return {year,operating,employees:staff.employees,employeeRevenue:staff.employeeRevenue,employeeCost:staff.employeeCost,employeeProfit:staff.employeeProfit,salary,cost,pre,corporateTax,after,limit,dividend,dividendTax,netDividend:dividend-dividendTax,netSalary,net:netSalary+dividend-dividendTax,equity,retained,losses};
+}
+function project(s,overrides={}){
+ let state={equity:s.opening,retained:s.retained,losses:0},rows=[];
+ for(let i=0;i<s.years;i++){const year=s.start+i;state=yearStep(s,year,overrides[year]||{},state);rows.push(state);}
  return rows;
 }
-if(typeof module!=='undefined')module.exports={project,employeeEconomics};else {root.project=project;root.employeeEconomics=employeeEconomics;}
+// Bounded deterministic beam search. Preserve a range of retained capital and
+// tax-loss positions; include exact reserve/tax boundaries alongside grid points.
+function maximizePersonal(s,overrides={}){
+ const sum=rows=>rows.reduce((a,r)=>a+r.net,0),initial={equity:s.opening,retained:s.retained,losses:0,total:0,plan:[]};
+ const cap=20000,eps=.00001,years=Array.from({length:s.years},(_,i)=>s.start+i);
+ const baseline=project(s,overrides);
+ // The reserve is a target until reachable: never allow discretionary compensation
+ // to delay reaching it, and never permit negative closing equity.
+ const floor=(state,year,o)=>Math.max(0,Math.min(s.reserve,yearStep(s,year,{...o,salary:0,payout:0,skipDividends:false},state).equity));
+ const feasible=(rows)=>{let state=initial;for(const r of rows){if(r.equity+eps<floor(state,r.year,overrides[r.year]||{}))return false;state=r;}return true;};
+ let beam=[initial],best=null;
+ const salaryCandidates=(state,year,o)=>{
+   const zero=yearStep(s,year,{...o,salary:0,payout:0,skipDividends:false},state),target=floor(state,year,o);
+   if(zero.equity+eps<target)return [];
+   let lo=0,hi=cap;
+   for(let j=0;j<38;j++){let mid=(lo+hi)/2;if(yearStep(s,year,{...o,salary:mid,payout:0,skipDividends:false},state).equity>=target)lo=mid;else hi=mid;}
+   const max=Math.min(cap,Math.floor(lo*100+eps)/100),factor=12*(1+s.employer/100);
+   const values=new Set([0,max,Math.min(max,Math.max(0,o.salary??s.salary)),Math.min(max,Math.max(0,zero.pre/factor)),Math.min(max,Math.max(0,(zero.pre-state.losses)/factor))]);
+   for(let j=1;j<24;j++)values.add(Math.floor(max*j/24*100)/100);
+   return [...values].map(v=>Math.floor(v*100+eps)/100);
+ };
+ for(let i=0;i<years.length;i++){
+   const year=years[i],o=overrides[year]||{},remaining=years.length-i-1,states=[];
+   for(const state of beam){
+     const target=floor(state,year,o);
+     for(const salary of salaryCandidates(state,year,o)){
+       const zero=yearStep(s,year,{...o,salary,payout:0,skipDividends:false},state);
+       const full=yearStep(s,year,{...o,salary,payout:100,skipDividends:false},state);
+       const maxP=full.dividend>0?Math.max(0,Math.min(100,(zero.equity-target)/full.dividend*100)):0;
+       const pcts=new Set([0,maxP,Math.min(maxP,o.skipDividends?0:(o.payout??s.payout))]);
+       if(remaining>0){for(const p of [.25,.5,.75])pcts.add(maxP*p);}
+       for(const raw of pcts){
+         const payout=Math.floor(Math.max(0,raw)*100+eps)/100;
+         const row=yearStep(s,year,{...o,salary,payout,skipDividends:false},state);
+         if(row.equity+eps<target)continue;
+         states.push({...row,total:state.total+row.net,plan:[...state.plan,{year,salary,payout}]});
+       }
+     }
+   }
+   if(!states.length)return {ok:false,reason:'No solvent compensation plan found with the current operating assumptions and reserve.'};
+   if(!remaining){best=states.reduce((a,b)=>b.total>a.total?b:a);break;}
+   // Retain best net income in each equity/loss bucket, then sample the frontier.
+   let lo=Infinity,hi=-Infinity;for(const st of states){lo=Math.min(lo,st.equity);hi=Math.max(hi,st.equity);}
+   const width=Math.max(1,(hi-lo)/95),buckets=new Map();
+   for(const st of states){const key=Math.floor((st.equity-lo)/width)+':'+Math.floor(st.losses/Math.max(1000,width));const prev=buckets.get(key);if(!prev||st.total>prev.total)buckets.set(key,st);}
+   const frontier=[...buckets.values()];
+   const value=st=>st.total+Math.max(0,st.equity-s.reserve)*Math.max(0,(1-s.salaryTax/100)/(1+s.employer/100),.925*(1-Math.pow(.92,remaining)));
+   frontier.sort((a,b)=>value(b)-value(a));
+   beam=frontier.slice(0,96);
+   // Preserve the extremes even if near-term personal income is low.
+   for(const st of [states.reduce((a,b)=>b.equity>a.equity?b:a),states.reduce((a,b)=>b.total>a.total?b:a)])if(!beam.includes(st))beam.push(st);
+ }
+ const optimized=Object.fromEntries(Object.entries(overrides).map(([k,v])=>[k,{...v}]));
+ for(const p of best.plan)optimized[p.year]={...optimized[p.year],salary:p.salary,payout:p.payout,skipDividends:p.payout===0};
+ const output=project(s,optimized),total=sum(output),before=sum(baseline);
+ if(!feasible(output))return {ok:false,reason:'The candidate did not pass the reserve and equity checks.'};
+ if(feasible(baseline)&&before>=total-eps)return {ok:true,unchanged:true,overrides,rows:baseline,before,total:before};
+ return {ok:true,overrides:optimized,rows:output,before,total};
+}
+if(typeof module!=='undefined')module.exports={project,employeeEconomics,maximizePersonal};else {root.project=project;root.employeeEconomics=employeeEconomics;root.maximizePersonal=maximizePersonal;}
 })(typeof globalThis!=='undefined'?globalThis:this);
